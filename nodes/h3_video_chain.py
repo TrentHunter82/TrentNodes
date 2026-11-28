@@ -24,6 +24,7 @@ import safetensors.torch
 import comfy.utils
 import folder_paths
 from comfy.nested_tensor import NestedTensor
+from comfy_api.latest import InputImpl
 from comfy_execution.graph import ExecutionBlocker
 from comfy_extras.nodes_minimax_h3 import MiniMaxH3ReferenceToVideo
 
@@ -756,7 +757,8 @@ class H3WindowPrompts:
 class H3DecodeLongVideo:
     CATEGORY = "Trent/MiniMax"
     DISPLAY_NAME = "Decode Long Video"
-    RETURN_TYPES = ()
+    RETURN_TYPES = ("VIDEO",)
+    OUTPUT_TOOLTIPS = ("The written mp4, read from disk by the next node (for example an upscaler).",)
     FUNCTION = "decode"
     OUTPUT_NODE = True
     DESCRIPTION = ("Decodes a long MiniMax H3 video latent in parts and writes the frames straight into an mp4 with the "
@@ -815,7 +817,8 @@ class H3DecodeLongVideo:
             os.remove(sound)
         if writer.returncode:
             raise RuntimeError("Decode Long Video: ffmpeg failed with code %d." % writer.returncode)
-        return {"ui": {"images": [{"filename": file, "subfolder": subfolder, "type": "output"}], "animated": (True,)}}
+        return {"ui": {"images": [{"filename": file, "subfolder": subfolder, "type": "output"}], "animated": (True,)},
+                "result": (InputImpl.VideoFromFile(os.path.join(folder, file)),)}
 
 
 NODE_CLASS_MAPPINGS = {
