@@ -13,6 +13,7 @@ per name under output/h3_chain/<name>/, so a two-pass graph uses one name per
 pass (e.g. "low res" and "high res").
 """
 
+import json
 import logging
 import os
 import shutil
@@ -214,12 +215,16 @@ class H3ContinueFromLastClip:
                                "The frame is cut away again, so it never shows."}),
             },
             "optional": {
+                "hold_audio": ("BOOLEAN", {"default": True,
+                    "tooltip": "Copy and lock the sound of the overlap too. Off: every clip makes its own "
+                               "sound, so nothing is copied from clip to clip and speech cannot slowly "
+                               "degrade down a long chain, but the sound can change at each join."}),
                 "first_image": ("IMAGE", {"tooltip": "Start image of clip 1."}),
                 "vae": ("VAE", {"tooltip": "Video VAE. Needed only for start_image on later clips."}),
             },
         }
 
-    def continue_clip(self, chain, latent, name, keep_look_of_clip_1, first_image=None, vae=None):
+    def continue_clip(self, chain, latent, name, keep_look_of_clip_1, hold_audio=True, first_image=None, vae=None):
         if chain["clip"] == 0:
             return (latent, ExecutionBlocker(None) if first_image is None else first_image)
 
@@ -243,11 +248,12 @@ class H3ContinueFromLastClip:
         video = video.clone()
         audio = audio.clone()
         video[:, :, :v_n] = src_video[:, :, -v_n:].to(video)
-        audio[..., :a_n] = src_audio[..., -a_n:].to(audio)
         video_mask = torch.ones((1, 1) + video.shape[2:], device=video.device)
         audio_mask = torch.ones((1, 1) + audio.shape[2:], device=audio.device)
         video_mask[:, :, :v_n] = 0.0
-        audio_mask[..., :a_n] = 0.0
+        if hold_audio:
+            audio[..., :a_n] = src_audio[..., -a_n:].to(audio)
+            audio_mask[..., :a_n] = 0.0
         out = latent.copy()
         out["samples"] = NestedTensor((video, audio))
         out["noise_mask"] = NestedTensor((video_mask, audio_mask))
@@ -821,8 +827,74 @@ class H3DecodeLongVideo:
                 "result": (InputImpl.VideoFromFile(os.path.join(folder, file)),)}
 
 
+class H3EncodeLongVideo:
+    CATEGORY = "Trent/MiniMax"
+    DISPLAY_NAME = "Encode Long Video"
+    RETURN_TYPES = ("LATENT", "AUDIO", "INT")
+    RETURN_NAMES = ("samples", "audio", "frame_count")
+    FUNCTION = "encode"
+    DESCRIPTION = ("Reads a long video file in parts and encodes it with the MiniMax H3 VAE, so the whole video never "
+                   "sits in memory as pictures. Gives the same latent as Load Video + VAE Encode.")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "video_path": ("STRING", {"default": "", "tooltip": "Full path of the video file, for example the pass 1 mp4."}),
+                "vae": ("VAE",),
+                "clips_per_part": ("INT", {"default": 20, "min": 1, "max": 200,
+                    "tooltip": "Lower uses less memory. One clip is 17 frames."}),
+            },
+        }
+
+    def encode(self, video_path, vae, clips_per_part):
+        video_path = video_path.strip().strip('"')
+        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,sample_rate,channels",
+                                "-of", "json", video_path], capture_output=True, text=True, check=True)
+        streams = json.loads(probe.stdout)["streams"]
+        picture = next(s for s in streams if s["codec_type"] == "video")
+        width, height = picture["width"], picture["height"]
+        frame_bytes = width * height * 3
+        reader = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video_path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                                  stdout=subprocess.PIPE)
+
+        def read(frames):
+            data = reader.stdout.read(frames * frame_bytes)
+            return torch.frombuffer(bytearray(data), dtype=torch.uint8).view(-1, height, width, 3)
+
+        # The H3 VAE encodes every 17 frames on their own into 5 latents and drops 3 latents only at the end of the
+        # video, so each part also encodes the next 17 frames and keeps just its own latents.
+        part = 17 * clips_per_part
+        buf = read(part + 17)
+        latents = []
+        frames = 0
+        while True:
+            if buf.shape[0] > part:
+                latents.append(vae.encode(buf.float() / 255)[:, :, :5 * clips_per_part])
+                frames += part
+                buf = torch.cat([buf[part:], read(part)])
+            else:
+                latents.append(vae.encode(buf.float() / 255))
+                frames += buf.shape[0]
+                break
+        reader.stdout.close()
+        if reader.wait():
+            raise RuntimeError("Encode Long Video: ffmpeg failed with code %d." % reader.returncode)
+
+        audio = None
+        sound = next((s for s in streams if s["codec_type"] == "audio"), None)
+        if sound is not None:
+            rate, channels = int(sound["sample_rate"]), int(sound["channels"])
+            data = subprocess.run(["ffmpeg", "-v", "error", "-i", video_path, "-vn", "-f", "f32le", "-ac", str(channels),
+                                   "-ar", str(rate), "-"], capture_output=True, check=True).stdout
+            wave = torch.frombuffer(bytearray(data), dtype=torch.float32).view(-1, channels).t()
+            audio = {"waveform": wave[None].contiguous(), "sample_rate": rate}
+        return ({"samples": torch.cat(latents, dim=2)}, audio, frames)
+
+
 NODE_CLASS_MAPPINGS = {
     "H3VideoChain": H3VideoChain,
+    "H3EncodeLongVideo": H3EncodeLongVideo,
     "H3WindowPrompts": H3WindowPrompts,
     "H3DecodeLongVideo": H3DecodeLongVideo,
     "H3ContinueFromLastClip": H3ContinueFromLastClip,
