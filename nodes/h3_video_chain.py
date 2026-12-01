@@ -870,6 +870,8 @@ class H3EncodeLongVideo:
 
         def read(frames):
             data = reader.stdout.read(frames * frame_bytes)
+            if not data:
+                return torch.empty((0, height, width, 3), dtype=torch.uint8)
             return torch.frombuffer(bytearray(data), dtype=torch.uint8).view(-1, height, width, 3)
 
         # The H3 VAE encodes every 17 frames on their own into 5 latents and drops 3 latents only at the end of the
@@ -879,7 +881,7 @@ class H3EncodeLongVideo:
         latents = []
         frames = 0
         while True:
-            if buf.shape[0] > part:
+            if buf.shape[0] >= part + 17:
                 latents.append(vae.encode(buf.float() / 255)[:, :, :5 * clips_per_part])
                 frames += part
                 buf = torch.cat([buf[part:], read(part)])
