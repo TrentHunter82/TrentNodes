@@ -390,7 +390,7 @@ class H3SwapUnsampledContext:
                    "the copied frames locked, then this puts the clip before, unsampled to the same "
                    "sigma, into the copied frames and opens them. The second half then denoises them "
                    "from their own unsampled state. The first latent and the join stay locked. "
-                   "Clip 1 passes through.")
+                   "On clip 1 only locked latents (e.g. a pinned sound) are put back.")
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -410,24 +410,27 @@ class H3SwapUnsampledContext:
         }
 
     def swap(self, latent, sampled, unsampled, keep_join_latents=1):
-        held = H3ContextNoise._held(latent)
-        if held <= keep_join_latents + 1:
+        if latent.get("noise_mask") is None:
             return (sampled,)
+        held = H3ContextNoise._held(latent)
         clean_video, clean_audio = latent["samples"].tensors
         video_mask, audio_mask = latent["noise_mask"].tensors
         video, audio = sampled["samples"].tensors
+        # a pinned audio stream (SetLatentNoiseMask + LTXVConcatAVLatent) keeps its mask's own shape until sampling
+        audio_mask = comfy.utils.reshape_mask(audio_mask, audio.shape)
         # A sampler that stops above sigma 0 returns x / (1 - sigma), which also scales the locked
         # latents. The next sampler reads locked latents as clean, so put the clean ones back.
         video = torch.where(video_mask.to(video.device) == 0, clean_video.to(video), video)
         audio = torch.where(audio_mask.to(audio.device) == 0, clean_audio.to(audio), audio)
-        end = held - keep_join_latents
-        video[:, :, 1:end] = unsampled["samples"].tensors[0][:, :, -held:][:, :, 1:end].to(video)
-        video_mask = video_mask.clone()
-        video_mask[:, :, 1:end] = 1.0
         out = sampled.copy()
+        if held > keep_join_latents + 1:
+            end = held - keep_join_latents
+            video[:, :, 1:end] = unsampled["samples"].tensors[0][:, :, -held:][:, :, 1:end].to(video)
+            video_mask = video_mask.clone()
+            video_mask[:, :, 1:end] = 1.0
+            logging.info("[Video Chain] unsampled context swapped into copied latents 1-%d", end - 1)
         out["samples"] = NestedTensor((video, audio))
         out["noise_mask"] = NestedTensor((video_mask, audio_mask))
-        logging.info("[Video Chain] unsampled context swapped into copied latents 1-%d", end - 1)
         return (out,)
 
 
