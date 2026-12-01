@@ -744,19 +744,29 @@ class H3WindowPrompts:
                     "tooltip": "Clips in the video (the Video Chain clips). Only the first this many prompts are used, because "
                                "Context Windows picks each window's prompt by its place in the list. 0 = every prompt."}),
             },
+            "optional": {
+                "ref_image_2": ("IMAGE", {"tooltip": "<Picture 2>, only in the prompts of clips ref_image_2_from_clip to ref_image_2_to_clip."}),
+                "ref_image_2_from_clip": ("INT", {"default": 1, "min": 1, "max": 9999,
+                    "tooltip": "First clip whose prompt gets <Picture 2>. Earlier clips get only <Picture 1>."}),
+                "ref_image_2_to_clip": ("INT", {"default": 0, "min": 0, "max": 9999,
+                    "tooltip": "Last clip whose prompt gets <Picture 2>. 0 = up to the last clip."}),
+            },
         }
 
-    def encode(self, clip, vae, ref_image, prompts, width, height, clips=0):
+    def encode(self, clip, vae, ref_image, prompts, width, height, clips=0, ref_image_2=None, ref_image_2_from_clip=1, ref_image_2_to_clip=0):
         texts = prompts.split("\n=====\n")
         if clips:
             if clips > len(texts):
                 raise ValueError("Window Prompts: %d clips but only %d prompts." % (clips, len(texts)))
             texts = texts[:clips]
         out = []
-        for text in texts:
+        for i, text in enumerate(texts):
+            refs = {"ref_image_0": ref_image}
+            if ref_image_2 is not None and ref_image_2_from_clip <= i + 1 and (not ref_image_2_to_clip or i + 1 <= ref_image_2_to_clip):
+                refs["ref_image_1"] = ref_image_2
             # the conditioning does not depend on the length; the latent output is not used
             out += MiniMaxH3ReferenceToVideo.execute(clip=clip, vae=vae, prompt=text.strip(), width=width, height=height,
-                                                     length=5, ref_images={"ref_image_0": ref_image}).result[0]
+                                                     length=5, ref_images=refs).result[0]
         return (out,)
 
 
