@@ -510,3 +510,53 @@ Downloads: "Audio AB - holdA (held).mp4", "Audio AB - holdB (fresh).mp4". Waitin
   (low backward over the grass, steady climb from clip 6 over the forest edge), no clip 9 end guide (it caused a 3.4 lurch).
 - Optical flow, final order: sec-to-sec speed change mean 0.22 -> 0.05, max 1.79 -> 0.31, peak 3.4 -> 0.8. Smooth single move.
 - Aerial part still darker (luma ~55-68); Trent accepted it (big scene change). Final: Downloads/"Campfire remake REVERSED v2 - 2240x960 with score.mp4".
+
+### 30 Nov 2026: Pika H3 Flex Turbo 8-step HD LoRA, pass 1 A/B (3 clips, cyber alley)
+- New LoRA: Pika-Labs/Pika-H3-Flex-Turbo-LoRA `pika_h3_flex_turbo_8step_hd_ref2va` (+ fl2va), in models/loras. It is an exact
+  rank-concat of Pika Flex at 0.6 + lightx2v ref2v 8-step turbo, so it needs a base WITHOUT turbo (not the fused turbo8 mystic base).
+- Builder projects/pika_hd8_ab/build_ab.py, runner scratchpad pw/abrun.js. Same prompts, picture, chain seed, noise seed 731335441666381 increment.
+  A = current pass 1 (fused turbo8 mystic07 base + Pika 6-step, 6 sigmas, split 3 at 0.8). B = minimax_h3_ref2va_pruned_int8_convrot +
+  HD LoRA 1.0, 8 sigmas shift 12 simple (1, .988, .973, .952, .923, .878, .8, .632, 0), split 6 / unsample split 2 (hand-over still 0.8).
+- Time per clip A ~106 s, B ~118 s (+11 %). No "lora key not loaded".
+- B keeps the costume: all gloss black like the reference. A grows a white chest/helmet pattern from clip 1-2 (costume drift).
+  B: night look with neon, darker (luma 54 vs 57), less saturated (82-86 vs 87-90), steadier motion (speed jumps mean 0.62 vs 1.04,
+  join 2 flow jump 0.41 vs 2.02), sharpness 48/54/44 vs 66/47/42 (A clip 1 sharper, A falls off more).
+- Videos: Downloads/"Pika AB - A over B (A audio).mp4", "Pika AB - A current 6-step (3 clips).mp4", "Pika AB - B 8-step HD (3 clips).mp4".
+- Note: B changes two things (LoRA AND no Mystic merge). Self-Refining Sampler+: its uncertainty mask is skipped for NestedTensor
+  latents (H3 AV), so uncertainty_threshold does nothing on H3 video; every refine substep re-noises the audio too.
+- 30 Nov - 1 Dec follow-ups (same 3 clips, seeds, 8 sigmas shift 12, split 6 / unsample split 2; Trent's eye decides):
+  - C `ab_mystic8` = Mystic merge + Pika Flex 0.6 (the HD file's first rank half is exactly Pika Flex x0.6000, rest = ref2v turbo).
+  - D `ab_swap8` = Mystic merge + full HD LoRA 1.0 (turbo twice). Trent: D clearly better than C.
+  - The merge (MATLOWAI fused turbo int8 convrot, recipe by patientx) = pruned FL2VA + rank-1024 SVD of the (ref2va - fl2va) delta
+    (xmarre r1024 base) + lightx2v FL2VA 8-step v1.0 RANK-24 RESIZE (Kijai) at 1.0 + Mystic v2.0 (Civitai 2856467) at 0.7, one INT8
+    ConvRot pass. Verified in the weights (dequant + Hadamard un-rotate, merge minus fl2va pruned): fit to rank-24 turbo 0.97-1.01,
+    fit to (full - rank24) -0.04 on blocks.5 out_proj (the layer where they differ by 20 %) = rank-24, not full.
+  - E `ab_refturbo8` = Mystic merge + Kijai `minimax_h3_fl2v_lightx2v_turbo_8step_v1.0_resized_avg_rank_24_bf16` at -1.0 (cancels
+    the merged turbo; downloaded 1 Dec) + `minimax_h3_ref2v_turbo_8step_v1.1_768p` 1.0 + Pika Flex 0.6. Model chain: UNET 1 ->
+    attention backend 2 -> 900 -> 901 -> Pika 3. Trent: E BETTER THAN D = NEW PASS 1 FAVOURITE. Flashes 5 (D 11), join 2 flash gone.
+  - F `ab_refturbo8pika1` = E with Pika 1.0: flashes 5, join 1 x11. Not judged yet against E.
+  - G `ab_refturbo8nopika` = E without Pika: Trent: much worse, the background fully changed. Pika is needed.
+  - Join 1 flash (+1 frame) is in every run = the chain cut, not the model; the long pass 2 removed it before. Not yet run on E.
+  - Downloads: "Pika AB - C ... / D ... / E ... / F ... / G ..." singles + stacks "B over C", "C over D", "D over E", "E over F", "E over G".
+  - Trent (1 Dec): F (Pika 1.0) = BEST so far. F Step 2 `ab_refturbo8pika1_pass2` (builder projects/pika_hd8_ab/build_f_pass2.py: long pass 2, Kandinsky off, Window Prompts clips 3, pass 1 Output group also bypassed) ~4 min: join 1 flash x11 -> gone, join 2 x5 -> x4 at +3, 6 weak scattered hits (mean 1.54). Downloads/'Pika AB - F pass 2 (1920x1088, 3 clips).mp4'.
+  - Fixed H3EncodeLongVideo (uncommitted): drafts of n*340+1..n*340+16 frames (e.g. 3 clips = 345) crashed (empty read -> torch.frombuffer) and would have encoded the tail twice; now splits only with the full 17-frame look-ahead, empty read -> empty tensor.
+
+**1 Dec - F Step 2 lip-sync sigma sweep (3 clips, same graph, only node 222 sigmas changed).** Mean abs diff to the pass 1 draft at draft size (lower = more draft kept), `scratchpad/lipdiff.py`; flash count from flash3.py:
+
+| start sigmas | whole | centre | flashes > 4x | join 1 flash (141, x11 in draft) |
+|---|---|---|---|---|
+| 0.75, 0.52, 0 (as run) | 7.49 | 9.66 | 6 | gone |
+| 0.6, 0.4, 0 | 6.25 | 7.78 | 3 | gone |
+| 0.5, 0.33, 0 | 5.88 | 7.14 | 3 | gone |
+| 0.4, 0.27, 0 | 5.64 | 6.69 | 5 | gone |
+
+Turbo swap on/off and dense attention made no difference (earlier set). Grid: Downloads "Pika F pass 2 lip test - sigma 0.6 0.5 0.4 (pass 1 audio).mp4". Awaiting Trent's eye test.
+
+**1 Dec decision:** Trent picked start sigma **0.5** (0.5, 0.33, 0.0) as the Step 2 default after the eye test. Set in both copies of "Pika H3 Long Video - 3 Passes 4K (Trent).json" (node 222 + sigma label) and in build_long_video_workflows.py (other workflows not rebuilt).
+
+**1 Dec - fresh workflow "Pika-H3/Pika H3 Long Video - F Recipe (Trent).json"** (builder projects/pika_hd8_ab/build_f_recipe_workflow.py; `test` arg writes 3-clip f_wf_*.json). Run F pass 1 + Step 2 sigma 0.5, Kandinsky removed, two bypassed OPTION groups (own Fast Groups Bypasser, ^OPTION).
+- Verified: API prompt from the real front end = run F / ab_fp2_s050 (only file names differ); pass 1 decoded frames and audio identical to run F (twice, also after the swap fix, once run by Trent in his tab); Step 2 mp4 byte-identical.
+- OPTION - PIN AUDIO: hard pin (TrimAudioDuration at song_start, 5.875 s -> VAEEncodeAudio -> SetLatentNoiseMask SolidMask 0 -> LTXVConcatAVLatent on the Continue latent). Song vs output per second: r 0.87-0.96, loudness within 0.4 dB, all 3 clips. An Add Guide audio guide was tried first: soft, clip 1 ignored it (r 0.05).
+- H3SwapUnsampledContext fix (uncommitted): reshape the audio mask (SolidMask keeps 64x64 until sampling) and put locked latents back on clip 1 too (the 0.8 split sampler returns x/(1-0.8), clip 1 pinned audio was 5x scaled).
+- OPTION - CONTROL VIDEO (Add Guide skeleton + FFP LoRA + vfx_edit:): NOT following. Dancers skeleton and a DWPose skeleton of the F draft moved to 21 % width: output stays at ~45 %. Differences from the 13 Nov success: F model/8 steps, 1344x768, no picture as guide frame 0, prompts that place her centre. Next: A/B the exact 13 Nov setup on old vs F model.
+- Bypass rule found by the graph check: a bypassed node passes only the input in the same slot (StringConcatenate string_b gave an empty prompt; RegexReplace used instead).
