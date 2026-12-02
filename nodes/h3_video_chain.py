@@ -402,10 +402,11 @@ class H3SwapUnsampledContext:
                                                     "(e.g. Take from Last Time). Ignored on clip 1."}),
             },
             "optional": {
-                "keep_join_latents": ("INT", {"default": 1, "min": 1, "max": 11,
+                "keep_join_latents": ("INT", {"default": 1, "min": 0, "max": 11,
                     "tooltip": "How many of the last copied latents stay locked. 5 keeps the last 17-frame group "
                                "(copied frames 22-38) as the clip before made it, so a Join Clips cut there "
-                               "shows no re-drawn frame."}),
+                               "shows no re-drawn frame. 0 re-draws every copied latent after the keystone, so "
+                               "the clip before's last frames never show after a Join Clips cut at 22."}),
             },
         }
 

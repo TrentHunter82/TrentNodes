@@ -560,3 +560,21 @@ Turbo swap on/off and dense attention made no difference (earlier set). Grid: Do
 - H3SwapUnsampledContext fix (uncommitted): reshape the audio mask (SolidMask keeps 64x64 until sampling) and put locked latents back on clip 1 too (the 0.8 split sampler returns x/(1-0.8), clip 1 pinned audio was 5x scaled).
 - OPTION - CONTROL VIDEO (Add Guide skeleton + FFP LoRA + vfx_edit:): NOT following. Dancers skeleton and a DWPose skeleton of the F draft moved to 21 % width: output stays at ~45 %. Differences from the 13 Nov success: F model/8 steps, 1344x768, no picture as guide frame 0, prompts that place her centre. Next: A/B the exact 13 Nov setup on old vs F model.
 - Bypass rule found by the graph check: a bypassed node passes only the input in the same slot (StringConcatenate string_b gave an empty prompt; RegexReplace used instead).
+
+### 2026-12-01 - F Recipe, 20 clips through Step 2 (new funny dialogue)
+- Files: output/h3_chain/f_run20_pass1_00001-audio.mp4 (draft), f_run20_pass2_00001_.mp4 (final, 2078 frames 1920x1088); copies in Downloads ("F Recipe 20 clips - ...").
+- Graph = verified F Recipe workflow; only the <d> lines, clips 20 and prefixes differ. Same picture, same seed 20261107.
+- RESULT: clip 1 did NOT make the rainy neon street. It copied the Picture 1 character-sheet layout (grey studio, 3 full-body views + 2 head panels). Every later clip continued that studio, closer framing over time, helmet off in a few clips.
+- Cause: only the dialogue text changed vs the verified 3-clip run, so Ref2VA composition on this picture is seed+text fragile. The chain then locks the wrong scene for all 20 clips.
+- Colour drift: none (Lab a/b flat; L 75 -> 56-67).
+- Flashes: draft 40 (peak x59, almost all at joins); Step 2 40 but weaker (peak x27).
+- Dialogue: Whisper finds no clear speech in draft or final (the prompts ask for rain + voice; the studio scene has neither).
+- Fix to test: pin clip 1 composition (Add Guide start frame = a street frame from f_wf_p1) or pick a seed that gives the street, checked on clip 1 only before a long run.
+
+### 2026-12-02 - correction to 1 Dec, joins fixed (detail: docs/H3_F_RECIPE_HANDOFF.md sections 3-3.5)
+- The 1 Dec "Cause" above is WRONG. build_run20.py cut the Prompt Deck to 20 prompts; node 51 (Extract Text) had a fixed 30-group
+  pattern, did not match, and gave every clip an EMPTY prompt, so H3 drew Picture 1 (the sheet) with no speech. Proof: the same
+  clip 1 line in a 30-prompt deck gives the street. Node 51 now uses optional groups (works for 1-30 prompts).
+- Joins: Swap In Unsampled Context keep_join_latents can now be 0 (redraw every copied latent) and Join Clips cut_frame 22 hides the
+  clip before's last 17 frames (Roycho's layout). 10 clips: worst join step draft 3.6 -> 1.7, Step 2 mean 1.26 -> 1.01.
+  Both are now in the F Recipe workflow.
