@@ -137,6 +137,26 @@ Kandinsky SR 4K stage: removed, keep it off, do not suggest it.
   "F Recipe 10 clips Step 2 - top keep1 cut30, bottom keep0 cut22.mp4" (sound = keep 0).
 - Not yet in the F Recipe workflow (waiting for Trent).
 
+### 3.6 Join Clips crossfade_frames 12 on keep 0 + cut 22 (2 Dec, 10 clips through Step 2)
+
+- `build_run10.py k0x12` -> `f_run10k0x12_p1/p2.json`. Sampling identical to 3.5 (frames 0-88 equal; later ~1/255 = x264 lookahead noise).
+- Background step at the 9 cuts (left/right thirds, x normal frame change):
+  draft no fade 1.10-1.51 -> crossfade 1.00-1.10; Step 2 no fade 1.06-1.40 (cut at 9.42 s 1.18) -> crossfade 1.00-1.11.
+- No double image in the fade frames (same pose in both versions). Speech 6 of 6 lines.
+- Downloads: "F Recipe 10 clips keep0 cut22 crossfade12 - Step 1 draft.mp4", "... - Step 2 1920x1088.mp4",
+  "F Recipe 10 clips Step 2 - top no fade, bottom crossfade12.mp4". Not yet in the F Recipe workflow.
+
+### 3.7 sol-attn on Step 1 A/B (2 Dec, 10 clips, keep 0 + cut 22 + crossfade 12)
+
+- `build_run10.py k0x12sol`: core Model Sparse Attention node 950 (sol-attn, tau 1.3, start 0.2, end 1, extra_tokens 256,
+  exact_kv_and_rows) between 528 and the Step 1 guider 16; Step 2 stays dense (it reads MODEL through Get node 418).
+- Time: Step 1 dense 21:17 -> sol 16:10 (-24 %); Step 2 16:11 both; total 37:28 -> 32:24 (-14 %).
+- Sharpness (Laplacian var, mean of clips): draft 50 -> 42 (-16 %), Step 2 57 -> 47 (-18 %). Brightness L +3 with sol.
+- Joins: same (Step 2 worst 1.11 / 1.10). Speech: all lines heard, but the line timing moved (clip 9 line 31 s -> 36 s) and
+  "Minus one" was heard as "One"; check by ear.
+- Different seed path: the scenes differ in detail (signs, shutters), same alley and costume.
+- Downloads: "F Recipe 10 clips Step 2 - top dense, bottom sol-attn Step 1.mp4" (sound = dense), "F Recipe sol-attn AB frames.jpg".
+
 ## 4. Useful files
 
 - Builders: `projects/pika_hd8_ab/` (`build_f_recipe_workflow.py`, `build_run20.py`, `build_ctl_ab.py`, `build_f_pass2_lips.py`); Toneido: `projects/geiru_toneido/`.
@@ -157,3 +177,11 @@ Kandinsky SR 4K stage: removed, keep it off, do not suggest it.
 - After a test: copy results to `/mnt/c/Users/Trent/Downloads`, log them here / in the long handoff, update the run log page.
 - Keep default node titles; instructions go in rgthree Labels.
 - Commit/push only when asked. Do not delete without asking. Use `/home/trent/ComfyUI/venv/bin/python`.
+
+## 7. State at end of 2 Dec session
+
+- F Recipe workflow now = node 51 fix + keep_join_latents 0 + cut 22 (builder `build_f_recipe_workflow.py`). TrentNodes commit f48cd79 (not pushed).
+- 20-clip run `f_run20k0` (funny lines, new settings) STOPPED by Trent after clip 6 of Step 1; no output file, Step 2 not run.
+- Open: Trent sees a slight background change at the clip 2 -> 3 cut (9.42 s, frame 226) in the 10-clip keep 0 run: the redraw from
+  sigma 0.8 draws the background details again in one frame (draft 1.3x normal frame change, Step 2 1.13x).
+  Prepared, NOT run: `build_run10.py k0x12` (Join Clips crossfade_frames 12, fades the clip before's cut-off frames into the new clip).
