@@ -283,7 +283,7 @@ widgets nobody touches twice. Nothing is hidden that changes an outcome
 silently — Python reads all six rows whatever the row count says, and every
 ignored widget still warns.
 
-`docs/H3_NODE_FACE_HANDOFF.md` is the record: the numbering chain end to end,
+`projects/h3_docs/H3_NODE_FACE_HANDOFF.md` is the record: the numbering chain end to end,
 the two rules a later change must not break, and the canvas checklist — the
 visibility extension is verified against a mock and against the frontend's own
 source, never yet in a browser.

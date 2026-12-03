@@ -67,3 +67,7 @@ nodes/minimax_h3_cache.py
 
 # Isolated Eneas runtime and local model configuration
 .eneas/
+
+# Internal research handoffs live in ComfyUI/projects/h3_docs, not in this repo
+docs/H3_*.md
+docs/*HANDOFF*.md
