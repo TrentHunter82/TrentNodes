@@ -402,3 +402,23 @@ async def h3_dial_operator_save(request):
         return web.json_response({"ok": True, "file": save_now(slot, subjects)})
     except (ValueError, KeyError, TypeError) as err:
         return web.json_response({"ok": False, "error": str(err)}, status=400)
+
+
+@server.PromptServer.instance.routes.post("/trent/h3_codex/login")
+async def h3_codex_login(request):
+    """Start the Codex device sign-in. Returns {"ok": True, "url", "code"} for the person to enter in a browser."""
+    from .utils.h3_codex import login
+    from .utils.h3_codex.client import CodexError
+
+    try:
+        return web.json_response({"ok": True, **await asyncio.to_thread(login.start)})
+    except CodexError as err:
+        return web.json_response({"ok": False, "error": str(err)}, status=500)
+
+
+@server.PromptServer.instance.routes.get("/trent/h3_codex/login/status")
+async def h3_codex_login_status(request):
+    """{"running": the sign-in is still waiting, "signed_in": Codex has a working ChatGPT sign-in}."""
+    from .utils.h3_codex import login
+
+    return web.json_response({"ok": True, **await asyncio.to_thread(login.status)})

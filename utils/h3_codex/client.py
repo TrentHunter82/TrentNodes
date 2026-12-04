@@ -45,7 +45,7 @@ class CodexSession:
         self.process = None
         self.model_name = ""
 
-    def __enter__(self):
+    def start(self):
         env = os.environ.copy()
         for key in ("OPENAI_API_KEY", "CODEX_API_KEY"):
             env.pop(key, None)
@@ -73,9 +73,20 @@ class CodexSession:
                 "capabilities": {"experimentalApi": True},
             })
             self.send({"method": "initialized", "params": {}})
-            account = self.request("account/read", {"refreshToken": False}).get("account")
-            if not account or account.get("type") != "chatgpt":
-                raise CodexError("H3 Codex Promptor requires ChatGPT subscription sign-in. Run codex login in the same environment/user as ComfyUI. API-key billing is not used.")
+        except BaseException:
+            self.close()
+            raise
+        return self
+
+    def account_type(self):
+        return (self.request("account/read", {"refreshToken": False}).get("account") or {}).get("type")
+
+    def __enter__(self):
+        self.start()
+        try:
+            if self.account_type() != "chatgpt":
+                raise CodexError("Codex is not signed in to ChatGPT, or the sign-in expired. Click Codex sign-in on the node "
+                                 "(or run codex login --device-auth). API-key billing is not used.")
             config = self.request("config/read", {"includeLayers": False}).get("config", {})
             overrides = {"developer_instructions": "", "project_doc_max_bytes": 0}
             # Disable installed external integrations for this prompt session only.
@@ -178,7 +189,7 @@ class CodexSession:
                     if code == "contextWindowExceeded":
                         hint = " Reduce the number of references or the context length."
                     elif code == "unauthorized":
-                        hint = " Your Codex login has expired. Run codex login in the same environment/user as ComfyUI."
+                        hint = " Your Codex login has expired. Click Codex sign-in on the node."
                     raise CodexError("Codex did not complete this prompt." + hint)
                 if not text.strip():
                     raise CodexError("Codex completed without a prompt. No automatic retry was submitted.")

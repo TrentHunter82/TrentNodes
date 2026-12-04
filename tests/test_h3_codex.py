@@ -111,7 +111,7 @@ class TransportTests(unittest.TestCase):
 
     def test_api_key_login_refused(self):
         with patch.dict(os.environ, {"H3_TEST_SCENARIO": "apikey"}):
-            with self.assertRaisesRegex(client.CodexError, "subscription sign-in"):
+            with self.assertRaisesRegex(client.CodexError, "not signed in to ChatGPT"):
                 with self.session():
                     pass
 

@@ -98,6 +98,39 @@ async function queueWriting(node, action) {
     }
 }
 
+async function signIn() {
+    const box = document.createElement("div");
+    box.style.cssText = "max-width:460px;line-height:1.6";
+    box.textContent = "Starting Codex sign-in…";
+    app.ui.dialog.show(box);
+    const response = await api.fetchApi("/trent/h3_codex/login", { method: "POST" });
+    const data = await response.json();
+    if (!data.ok) {
+        box.textContent = data.error;
+        return;
+    }
+    box.innerHTML = "";
+    const line = (text) => box.appendChild(document.createElement("div")).appendChild(document.createTextNode(text));
+    line("1. Open this link in any browser and sign in to ChatGPT:");
+    const link = box.appendChild(document.createElement("a"));
+    Object.assign(link, { href: data.url, target: "_blank", rel: "noopener", textContent: data.url });
+    line("2. Enter this one-time code (it expires in 15 minutes):");
+    const code = box.appendChild(document.createElement("div"));
+    code.style.cssText = "font:bold 22px monospace;letter-spacing:2px;margin:4px 0 10px";
+    code.textContent = data.code;
+    const state = box.appendChild(document.createElement("div"));
+    state.textContent = "Waiting for the sign-in…";
+    for (let i = 0; i < 300; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const result = await (await api.fetchApi("/trent/h3_codex/login/status")).json();
+        if (result.running) continue;
+        state.textContent = result.signed_in ? "Signed in. You can close this window."
+            : "The sign-in did not finish. Click Codex sign-in to try again.";
+        notify(state.textContent);
+        return;
+    }
+}
+
 app.registerExtension({
     name: "TrentNodes.H3CodexPromptor",
     async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -135,6 +168,7 @@ app.registerExtension({
                 widget(this, "revision").value += 1;
                 return queueWriting(this, "generate");
             });
+            button("Codex sign-in", "Sign Codex in to your ChatGPT account with a link and a one-time code", () => signIn());
             button("Advanced settings", "Show or hide the advanced settings", () => {
                 this.properties.h3CodexAdvanced = !this.properties.h3CodexAdvanced;
                 refresh(this);
