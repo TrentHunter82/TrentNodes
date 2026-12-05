@@ -153,7 +153,7 @@ def _to_uint8_frames(
     images: torch.Tensor, width: int, height: int, chunk: int = 256
 ) -> np.ndarray:
     """
-    (B, H, W, C) float [0,1] -> (B, height, width, 3) uint8 numpy.
+    (B, H, W, C) float [0,1] or uint8 -> (B, height, width, 3) uint8 numpy.
 
     Resizes on whatever device the tensor is already on, in chunks, so a
     long clip never needs a full-resolution uint8 copy. Area resampling
@@ -166,7 +166,8 @@ def _to_uint8_frames(
 
     out = np.empty((images.shape[0], height, width, 3), dtype=np.uint8)
     for i in range(0, images.shape[0], chunk):
-        block = images[i:i + chunk, :, :, :3].float()
+        block = images[i:i + chunk, :, :, :3]
+        block = block.float().div(255.0) if block.dtype == torch.uint8 else block.float()
         block = block.permute(0, 3, 1, 2)
         if block.shape[-2:] != (height, width):
             block = F.interpolate(block, size=(height, width), mode="area")
@@ -499,7 +500,7 @@ def detect_shots(
     fallback_policy: str = "cascade",
 ) -> ShotList:
     """
-    Detect shots in a (B, H, W, C) [0,1] image batch.
+    Detect shots in a (B, H, W, C) image batch, float [0,1] or uint8.
 
     Args:
         images: frame batch in playback order.
@@ -564,7 +565,7 @@ def detect_shots(
             elif name == "classic":
                 # scene_detect works in 0-255 mean-difference units.
                 result = _detect_classic(
-                    images, fps, 20.0 - 18.0 * sensitivity, min_shot_frames
+                    images.float().div(255.0) if images.dtype == torch.uint8 else images, fps, 20.0 - 18.0 * sensitivity, min_shot_frames
                 )
             else:
                 raise RuntimeError(

@@ -173,6 +173,10 @@ All nodes are organized under the `Trent/` category for easy navigation.
 
 ### Trent/Video (14 nodes)
 
+**Sawed-off Shot Load**
+
+Upload or drag in a video and get its frames and audio. With `split_into_shots` on, the node finds every cut (same detectors as Cut Detective) and outputs one shot at a time, with its slice of the audio and a zero-padded `shot_number` for file names (`digits` sets the length). The video is analyzed once at thumbnail size and only the selected shot is decoded at full size, so long films work. Set `shot` to increment and queue a batch to go through every shot.
+
 **Cut Detective**
 
 Neural shot-boundary detection with a film-strip preview. Finds every cut in a clip, says what kind of cut each one is, and hands the cut list to the H3 Auto Prompt Generator.
