@@ -73,6 +73,13 @@ google-genai>=1.75.0
 # A zero-sudo build recipe (CUDA toolchain from pip wheels) is in
 # docs/H3_SKILL_PROMPTOR_HANDOFF.md.
 
+# For Molmo3 Ground (Trent/VLM) - mask and points from a text prompt.
+# No pip dependency: the node talks to a Molmo3 vLLM server over HTTP.
+# The server is a SYSTEM prerequisite with its own environment
+# (vllm==0.26.0, vllm-omni==0.26.0; do NOT install it in the ComfyUI
+# venv). Install https://github.com/allenai/molmo3-vllm, then start it
+# with tools/molmo3_server.sh.
+
 # For OmniVoice performance transfer (vendored audio utilities)
 pydub>=0.25.1
 soundfile>=0.12.0
