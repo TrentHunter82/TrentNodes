@@ -66,6 +66,8 @@ cut, lanes ordered top to bottom along the line. Escape cancels.
 - Shift + right-click on the canvas no longer opens the context menu.
 - Does not work with circuit noodles on: they draw no hit paths, so a toast says
   to turn them off.
+- Needs the "Cable Management node features" setting on, because combs do not draw
+  without it. With it off, a Shift + right-drag shows a toast that says so.
 
 ## Do not run the original alongside
 

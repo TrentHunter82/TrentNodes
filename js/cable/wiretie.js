@@ -26,6 +26,7 @@ const hitCtx = document.createElement("canvas").getContext("2d");
 
 let cut = null; // { a, b, hits } in graph space while the drag is live
 let hitsFrame = 0;
+let offAt = null; // client point where a drag began while cable management is off
 
 function toast(severity, summary, detail) {
   app.extensionManager?.toast?.add?.({ severity, summary, detail, life: 4000 });
@@ -188,7 +189,14 @@ function install() {
   // Window CAPTURE listeners: litegraph binds its pointer handlers at construction, so
   // prototype patches never see real events (see noodle_wrangler.js).
   window.addEventListener("pointerdown", (e) => {
-    if (cut || e.button !== 2 || !e.shiftKey || e.target !== canvasEl() || !isEnabled()) return;
+    offAt = null;
+    if (cut || e.button !== 2 || !e.shiftKey || e.target !== canvasEl()) return;
+    if (!isEnabled()) {
+      // Combs do not draw while the pack is off, so there is nothing to tie into.
+      // The event stays core's; only a real drag gets told why nothing happened.
+      offAt = [e.clientX, e.clientY];
+      return;
+    }
     const p = graphPt(e);
     cut = { a: p, b: p, hits: [] };
     e.preventDefault();
@@ -203,7 +211,14 @@ function install() {
   }, true);
 
   window.addEventListener("pointerup", (e) => {
-    if (!cut || e.button !== 2) return;
+    if (e.button !== 2) return;
+    if (offAt) {
+      const moved = Math.hypot(e.clientX - offAt[0], e.clientY - offAt[1]);
+      offAt = null;
+      if (moved > 10) toast("info", "Wire tie is off", "Turn on Cable Management node features in Settings > LiteGraph > Graph.");
+      return;
+    }
+    if (!cut) return;
     cut.b = graphPt(e);
     e.preventDefault();
     e.stopPropagation();
@@ -227,6 +242,7 @@ function install() {
   }, true);
   window.addEventListener("blur", () => {
     cut = null;
+    offAt = null;
   });
 
   const canvas = app.canvas;
