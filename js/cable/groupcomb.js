@@ -145,13 +145,9 @@ app.registerExtension({
     }
   ],
 
-  // A BARE letter, matching the rest of Trent's keymap (g, l, s, o, w, 0) rather than
-  // the Alt+Shift+<letter> pattern the extension defaults in this pack use. Bare keys
-  // only fire on the canvas, never while a text field has focus.
-  //
-  // T because core rejects a duplicate combo with a red toast on every load: R is taken
-  // by Reroute Roundup and G by core's own Fit Group To Contents.
-  keybindings: [
-    { combo: { key: "t" }, commandId: "TrentNodes.GroupComb.CombGroup" }
+  // No hotkey: bare T now adds Canvas Text (js/canvas_text.js), and the wire tie
+  // replaced most group combs. Run it from the TrentNodes menu or the command palette.
+  menuCommands: [
+    { path: ["TrentNodes"], commands: ["TrentNodes.GroupComb.CombGroup"] }
   ]
 });
