@@ -240,17 +240,27 @@ async function placeStack(graph, hits) {
   await nextFrames();
 }
 
-// Per frame: a collapsed stack member gets the stored stack width as a CSS min-width; an
-// open one loses it, so a manual resize is never blocked by a leftover min-width.
+// Per frame: a collapsed stack member gets the stored stack width as a CSS min-width.
+// Every card that got one is marked, so the width also comes off when the node opens or
+// when the stored width is gone (undo of the stack) -- never a leftover that blocks a
+// resize or keeps an un-stacked node wide.
 function applyStackWidths(graph) {
   if (!window.LiteGraph?.vueNodesMode) return;
+  const want = new Map();
   for (const node of graph?.nodes ?? []) {
     const w = node.properties?.[STACK_WIDTH];
-    if (w == null) continue;
-    const el = cardOf(node);
-    if (!el) continue;
-    const want = node.flags?.collapsed ? `${w}px` : "";
-    if (el.style.minWidth !== want) el.style.minWidth = want;
+    if (w != null && node.flags?.collapsed) want.set(String(node.id), w);
+  }
+  for (const el of document.querySelectorAll(".lg-node[data-trent-stack-width]")) {
+    if (want.has(el.dataset.nodeId)) continue;
+    el.style.minWidth = "";
+    delete el.dataset.trentStackWidth;
+  }
+  for (const [id, w] of want) {
+    const el = document.querySelector(`.lg-node[data-node-id="${id}"]`);
+    if (!el || el.style.minWidth === `${w}px`) continue;
+    el.style.minWidth = `${w}px`;
+    el.dataset.trentStackWidth = "1";
   }
 }
 
