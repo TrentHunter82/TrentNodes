@@ -13,6 +13,7 @@ at a temp directory so the real output folder is never touched.
 import importlib
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -429,6 +430,21 @@ class VideoChainTests(unittest.TestCase):
         full = VAE().decode(latent)[0][:, 0, 0, 0]
         self.assertTrue(torch.equal(got, (full * 255 + 0.5).to(torch.uint8)))
         self.assertTrue(ui["images"][0]["filename"].endswith(".mp4"))
+
+    def test_decode_long_video_sound_shorter_than_picture(self):
+        # real ffmpeg: a sound shorter than the video used to end the mp4 early and break the pipe
+        class VAE:
+            def decode(self, latent):
+                return torch.full((1, sum(1 if k % 5 == 0 else 4 for k in range(latent.shape[2])), 32, 32, 3), 0.5)
+
+        latent = torch.zeros(1, 1, 20, 2, 2)  # 68 frames
+        audio = {"waveform": torch.zeros(1, 2, 24000), "sample_rate": 48000}  # 0.5 s = 12 frames
+        ui = chain_mod.H3DecodeLongVideo().decode({"samples": latent}, VAE(), "h3_chain/t", 24.0, 10, 12, audio=audio)["ui"]
+        path = os.path.join(self.tmp, "h3_chain", ui["images"][0]["filename"])
+        frames = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-count_frames", "-show_entries",
+                                 "stream=nb_read_frames", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+        self.assertEqual(int(frames), 68)
+        self.assertEqual(os.listdir(os.path.dirname(path)), [ui["images"][0]["filename"]])
 
 
 if __name__ == "__main__":

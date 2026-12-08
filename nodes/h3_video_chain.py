@@ -812,11 +812,13 @@ class H3DecodeLongVideo:
                "-r", str(frame_rate), "-i", "-"]
         sound = None
         if audio is not None:
-            wave = audio["waveform"][0].to(device="cpu", dtype=torch.float32)
+            # cut the sound to the picture here: with -shortest a shorter sound made ffmpeg quit mid-video (broken pipe)
+            frames = sum(1 if k % 5 == 0 else 4 for k in range(total))
+            wave = audio["waveform"][0, :, :round(frames / frame_rate * audio["sample_rate"])].to(device="cpu", dtype=torch.float32)
             sound = os.path.join(folder, "%s_%05d_.f32" % (name, counter))
             wave.t().contiguous().numpy().tofile(sound)
             cmd += ["-f", "f32le", "-ar", str(int(audio["sample_rate"])), "-ac", str(wave.shape[0]), "-i", sound,
-                    "-c:a", "aac", "-b:a", "192k", "-shortest"]
+                    "-c:a", "aac", "-b:a", "192k"]
         cmd += ["-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p", os.path.join(folder, file)]
         writer = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         pbar = comfy.utils.ProgressBar(total)
