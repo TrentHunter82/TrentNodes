@@ -46,7 +46,7 @@ const NODE_FEATURES_SETTING = "cablemanagement.nodeFeatures";
 let queued = false;
 // Pins, drawers and the outputs-at-bottom layout. Off keeps combs, ribbons and the
 // wire tie but leaves node DOM stock.
-let nodeFeatures = true;
+let nodeFeatures = false;
 let uninstallDrag = null;
 
 /**
@@ -503,9 +503,9 @@ app.registerExtension({
         "Pass-through pins on the right edge of nodes, collapsible input/output drawers, " +
         "and the outputs-at-bottom layout. Off keeps combs, ribbons and the wire tie.",
       type: "boolean",
-      defaultValue: true,
+      defaultValue: false,
       onChange: (value) => {
-        nodeFeatures = value !== false;
+        nodeFeatures = value === true;
         if (!isEnabled()) return;
         document.body.classList.toggle("cablemanagement-layout", nodeFeatures);
         schedule();
@@ -552,7 +552,7 @@ app.registerExtension({
     // workflow's machinery to an unpack either.
     installUnpack(app);
     setEnabled(app.extensionManager?.setting?.get(SETTING) !== false);
-    nodeFeatures = app.extensionManager?.setting?.get(NODE_FEATURES_SETTING) !== false;
+    nodeFeatures = app.extensionManager?.setting?.get(NODE_FEATURES_SETTING) === true;
     setNativeRibbons(app.extensionManager?.setting?.get(RIBBON_STYLE_SETTING) === true);
     setDebugView(app.extensionManager?.setting?.get(DEBUG_SETTING) === true);
     if (isEnabled()) start();

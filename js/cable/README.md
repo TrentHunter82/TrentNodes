@@ -28,9 +28,10 @@ straight over the top:
    `_links`.
 
 4. **Separate node-features switch** in `index.js`. The new setting
-   `cablemanagement.nodeFeatures` turns off pass-through pins, drawers and the
-   outputs-at-bottom layout, and keeps combs, ribbons and the wire tie. Upstream has
-   only the master switch.
+   `cablemanagement.nodeFeatures` controls pass-through pins, drawers and the
+   outputs-at-bottom layout. It is **off by default**, so nodes render stock while
+   combs, ribbons and the wire tie still work. Upstream has only the master switch,
+   and its node features are always on.
 
 Setting ids and the `graph.extra.cablemanagement_combs` record key are **left
 alone on purpose**. Your stored preferences carry over, and every workflow you
@@ -73,8 +74,7 @@ cut, lanes ordered top to bottom along the line. Escape cancels.
   to turn them off.
 - Needs the "Cable Management (combs, ribbons, wire tie)" master setting on. With it
   off, a Shift + right-drag shows a toast that says so. It does not need the pins:
-  turn off "Cable Management pins, drawers and bottom outputs" to keep stock nodes
-  and still tie wires.
+  "Cable Management pins, drawers and bottom outputs" is off by default.
 
 ## Do not run the original alongside
 
