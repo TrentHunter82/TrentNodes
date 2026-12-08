@@ -215,7 +215,7 @@ function install() {
     if (offAt) {
       const moved = Math.hypot(e.clientX - offAt[0], e.clientY - offAt[1]);
       offAt = null;
-      if (moved > 10) toast("info", "Wire tie is off", "Turn on Cable Management node features in Settings > LiteGraph > Graph.");
+      if (moved > 10) toast("info", "Wire tie is off", "Turn on Cable Management (combs, ribbons, wire tie) in Settings > LiteGraph > Graph.");
       return;
     }
     if (!cut) return;

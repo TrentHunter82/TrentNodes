@@ -27,6 +27,11 @@ straight over the top:
    teeth were scrubbed as wireless on the first frame. Upstream (v1.2.1) still reads
    `_links`.
 
+4. **Separate node-features switch** in `index.js`. The new setting
+   `cablemanagement.nodeFeatures` turns off pass-through pins, drawers and the
+   outputs-at-bottom layout, and keeps combs, ribbons and the wire tie. Upstream has
+   only the master switch.
+
 Setting ids and the `graph.extra.cablemanagement_combs` record key are **left
 alone on purpose**. Your stored preferences carry over, and every workflow you
 have already rigged still opens correctly.
@@ -66,8 +71,10 @@ cut, lanes ordered top to bottom along the line. Escape cancels.
 - Shift + right-click on the canvas no longer opens the context menu.
 - Does not work with circuit noodles on: they draw no hit paths, so a toast says
   to turn them off.
-- Needs the "Cable Management node features" setting on, because combs do not draw
-  without it. With it off, a Shift + right-drag shows a toast that says so.
+- Needs the "Cable Management (combs, ribbons, wire tie)" master setting on. With it
+  off, a Shift + right-drag shows a toast that says so. It does not need the pins:
+  turn off "Cable Management pins, drawers and bottom outputs" to keep stock nodes
+  and still tie wires.
 
 ## Do not run the original alongside
 
@@ -80,7 +87,7 @@ last wins. The original now lives at
 ## Pulling upstream changes later
 
 Copy `web/*.js`, `web/pathing/*.js` and the CSS over this directory, then redo the
-three changes above. `groupcomb.js` and `wiretie.js` are not upstream's and should
+four changes above. `groupcomb.js` and `wiretie.js` are not upstream's and should
 survive untouched.
 
 ## Tests

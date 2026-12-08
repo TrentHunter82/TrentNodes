@@ -41,8 +41,12 @@ import { dump as routestoreDump } from "./routestore.js";
 const SETTING = "cablemanagement.enabled";
 const DEBUG_SETTING = "cablemanagement.debug";
 const RIBBON_STYLE_SETTING = "cablemanagement.nativeRibbons";
+const NODE_FEATURES_SETTING = "cablemanagement.nodeFeatures";
 
 let queued = false;
+// Pins, drawers and the outputs-at-bottom layout. Off keeps combs, ribbons and the
+// wire tie but leaves node DOM stock.
+let nodeFeatures = true;
 let uninstallDrag = null;
 
 /**
@@ -166,7 +170,7 @@ function sync() {
     }
 
     const node = nodeFromId(graph, id);
-    if (!node) {
+    if (!node || !nodeFeatures) {
       clearNode(nodeEl);
       collapse.clearNode(nodeEl);
       continue;
@@ -349,7 +353,7 @@ function start() {
   // The outputs-at-bottom restyle is one class on <body>; all of it lives in the
   // stylesheet. Not togglable: pass-through pins need the right edge of every input
   // and widget row, which is exactly what this layout frees.
-  document.body.classList.add("cablemanagement-layout");
+  document.body.classList.toggle("cablemanagement-layout", nodeFeatures);
   window.__cablemanagement = {
     ledger: () => ledger.debug(),
     sync,
@@ -467,12 +471,11 @@ app.registerExtension({
       // Deliberately filed next to Comfy.LinkRenderMode (LiteGraph > Graph), not under
       // a Cable Management section -- cable management controls belong together.
       category: ["LiteGraph", "Graph", "Cable Management"],
-      name: "Cable Management node features (req. Nodes 2.0)",
+      name: "Cable Management (combs, ribbons, wire tie)",
       tooltip:
-        "Pass-through pins, collapsible input/output drawers, and the outputs-at-bottom " +
-        'layout. "Off" returns nodes to stock rendering; hidden pass-through primitives ' +
-        "become ordinary visible nodes. Requires Nodes 2.0 (Modern Node Design); PCB " +
-        "routing and ribbons work without it.",
+        'Master switch. "Off" turns off combs, ribbons, the wire tie and the node ' +
+        "features below; hidden pass-through primitives become ordinary visible nodes. " +
+        "Requires Nodes 2.0 (Modern Node Design).",
       type: "boolean",
       defaultValue: true,
       // Grayed out -- not force-written -- in legacy sessions: the stored preference
@@ -490,6 +493,22 @@ app.registerExtension({
       onChange: (value) => {
         setEnabled(value !== false);
         isEnabled() ? start() : stop();
+      },
+    },
+    {
+      id: NODE_FEATURES_SETTING,
+      category: ["LiteGraph", "Graph", "Cable Management Node Features"],
+      name: "Cable Management pins, drawers and bottom outputs",
+      tooltip:
+        "Pass-through pins on the right edge of nodes, collapsible input/output drawers, " +
+        "and the outputs-at-bottom layout. Off keeps combs, ribbons and the wire tie.",
+      type: "boolean",
+      defaultValue: true,
+      onChange: (value) => {
+        nodeFeatures = value !== false;
+        if (!isEnabled()) return;
+        document.body.classList.toggle("cablemanagement-layout", nodeFeatures);
+        schedule();
       },
     },
     {
@@ -533,6 +552,7 @@ app.registerExtension({
     // workflow's machinery to an unpack either.
     installUnpack(app);
     setEnabled(app.extensionManager?.setting?.get(SETTING) !== false);
+    nodeFeatures = app.extensionManager?.setting?.get(NODE_FEATURES_SETTING) !== false;
     setNativeRibbons(app.extensionManager?.setting?.get(RIBBON_STYLE_SETTING) === true);
     setDebugView(app.extensionManager?.setting?.get(DEBUG_SETTING) === true);
     if (isEnabled()) start();
