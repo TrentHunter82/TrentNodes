@@ -175,7 +175,13 @@ All nodes are organized under the `Trent/` category for easy navigation.
 
 **Sawed-off Shot Load**
 
-Upload or drag in a video and get its frames and audio. With `split_into_shots` on, the node finds every cut (same detectors as Cut Detective) and outputs one shot at a time, with its slice of the audio and a zero-padded `shot_number` for file names (`digits` sets the length). The video is analyzed once at thumbnail size and only the selected shot is decoded at full size, so long films work. Set `shot` to increment and queue a batch to go through every shot.
+Upload or drag in a video and get its frames and audio. With `split_into_shots` on, click **Analyze** to find every cut (same detectors as Cut Detective). The node then outputs one shot at a time, with its slice of the audio, a zero-padded `shot_number` for file names (`digits` sets the length) and the `start_frame` / `end_frame` of the shot in the source video.
+
+- The preview on the node shows exactly the frames that go out. After an analysis it follows the `shot` number by itself. `add_frames_start` / `add_frames_end` move the cut when it looks wrong; negative numbers trim.
+- The status line shows the shot, the shot count and the frame range, for example `shot 00002 of 45 | frames 104-186 (83) | 3.46 s`.
+- Analyze and the preview run this node alone. They do not queue the workflow and do not change seeds.
+- The video is analyzed once at thumbnail size and only the selected shot is decoded at full size, so long films work. The cut list is saved in `user/default/trentnodes/shot_cache`, so a shot number means the same frames in every session.
+- To process every shot, set `shot` to increment and queue a batch. A shot number past the last shot is not an error: `shot_count` and `fps` still come out, and everything connected to the shot outputs is skipped.
 
 **Cut Detective**
 
