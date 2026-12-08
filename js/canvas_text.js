@@ -13,6 +13,8 @@ import { app } from "../../scripts/app.js";
  *   click / shift      select / add to selection (style bar opens)
  *   drag, alt+drag     move / duplicate
  *   double-click       edit the text (ctrl+enter or click away to finish)
+ *   right-edge handle  drag to set a wrap width (also while typing); 0 in Wrap = no wrap
+ *   group drag         text whose centre is inside the group moves with it
  *   delete             remove the selected text
  */
 
@@ -26,6 +28,9 @@ const BASE_STYLE = {
     color: "#ffffffff", bg: "#000000ff", padding: 4, radius: 0, angle: 0,
 };
 const STYLE_KEYS = Object.keys(BASE_STYLE);
+// Text that never had a wrap width starts wrapping here, so a pasted paragraph stays on
+// screen with its handle in reach. Wrap 0 (an explicit choice) is left alone.
+const AUTO_WRAP = 600;
 const PALETTE = [
     "#ffffffff", "#000000ff", "#9e9e9eff", "#ff5252ff", "#ff9800ff", "#ffeb3bff",
     "#4caf50ff", "#26c6daff", "#448affff", "#7c4dffff", "#ec407aff", "#00000000",
@@ -148,11 +153,45 @@ function lineHeight(t) {
     return Math.round(t.size * 1.25);
 }
 
+// Greedy word wrap to `max` px; a word longer than a whole line breaks between letters.
+function wrapLines(ctx, text, max) {
+    const out = [];
+    for (const para of text.split("\n")) {
+        if (!max) {
+            out.push(para);
+            continue;
+        }
+        let line = "";
+        for (const word of para.split(/(\s+)/)) {
+            if (!word) continue;
+            if (ctx.measureText(line + word).width <= max) {
+                line += word;
+            } else if (/^\s+$/.test(word)) {
+                out.push(line);
+                line = "";
+            } else {
+                if (line.trim()) out.push(line.trimEnd());
+                line = "";
+                for (const ch of word) {
+                    if (line && ctx.measureText(line + ch).width > max) {
+                        out.push(line);
+                        line = "";
+                    }
+                    line += ch;
+                }
+            }
+        }
+        out.push(line.trimEnd());
+    }
+    return out;
+}
+
 function measure(ctx, t) {
     ctx.font = fontOf(t);
-    const lines = (t.text || " ").split("\n");
-    const w = Math.max(...lines.map((s) => ctx.measureText(s).width));
-    return { lines, w: w + t.padding * 2, h: lineHeight(t) * lines.length + t.padding * 2 };
+    const wrap = t.width ? Math.max(1, t.width - t.padding * 2) : 0;
+    const lines = wrapLines(ctx, t.text || " ", wrap);
+    const w = t.width || Math.max(...lines.map((s) => ctx.measureText(s).width)) + t.padding * 2;
+    return { lines, w, h: lineHeight(t) * lines.length + t.padding * 2 };
 }
 
 function drawItem(ctx, t, scale) {
@@ -190,6 +229,7 @@ function drawItem(ctx, t, scale) {
 function drawAll(canvas, ctx) {
     if (canvas !== app.canvas) return;
     const scale = canvas.ds?.scale || 1;
+    followGroups(canvas.graph); // before bounds reset: it needs last frame's text boxes
     state.bounds.clear();
     for (const t of visibleItems()) drawItem(ctx, t, scale);
     // Undo, a workflow switch or entering a subgraph can take selected text away.
@@ -200,6 +240,7 @@ function drawAll(canvas, ctx) {
     }
     placeBar();
     placeEditor();
+    placeHandle();
 }
 
 // ---------------------------------------------------------------- hit testing
@@ -261,7 +302,7 @@ function onPointerDown(e) {
     if (!c) return;
     if (e.target !== c.canvas) {
         // A click on a node, a panel or a menu hands Delete and Escape back to core.
-        if (!e.target.closest?.(".trent-ctext-bar, .trent-ctext-editor")) clearSelection();
+        if (!e.target.closest?.(".trent-ctext-bar, .trent-ctext-editor, .trent-ctext-handle")) clearSelection();
         return;
     }
     if (state.editing) finishEdit();
@@ -285,7 +326,7 @@ function onPointerDown(e) {
     if (e.altKey) {
         ids = ids.map((id) => {
             const src = byId(id);
-            return addItem(src.x, src.y, src.text, pickStyle(src)).id;
+            return addItem(src.x, src.y, src.text, { ...pickStyle(src), width: src.width ?? 0 }).id;
         });
         select(ids);
     }
@@ -387,7 +428,16 @@ function makeEditor() {
     const ta = document.createElement("textarea");
     ta.className = "trent-ctext-editor";
     ta.spellcheck = false;
-    ta.addEventListener("input", () => placeEditor());
+    // Live text, so the box and the wrap handle grow while typing; Esc restores `before`.
+    ta.addEventListener("input", () => {
+        const t = state.editing && byId(state.editing.id);
+        if (t) {
+            t.text = ta.value;
+            if (t.width === undefined && measure(probe, { ...t, width: 0 }).w > AUTO_WRAP) t.width = AUTO_WRAP;
+        }
+        placeEditor();
+        redraw();
+    });
     ta.addEventListener("keydown", (e) => {
         e.stopPropagation();
         if (e.key === "Escape") finishEdit(true);
@@ -404,17 +454,75 @@ function placeEditor() {
     if (!t) return;
     const scale = app.canvas.ds.scale;
     const [sx, sy] = toScreen(t.x, t.y);
-    const lines = editor.value.split("\n");
-    probe.font = fontOf(t, t.size * scale);
-    const w = Math.max(40, ...lines.map((s) => probe.measureText(s).width)) + 2 * t.padding * scale + 12;
+    const m = measure(probe, { ...t, text: editor.value });
+    // Auto width gets a little slack so the caret never forces a premature wrap.
+    const w = t.width ? m.w * scale : Math.max(40, m.w * scale + 12);
     Object.assign(editor.style, {
         left: `${sx}px`, top: `${sy}px`, width: `${w}px`,
-        height: `${lineHeight(t) * scale * lines.length + 2 * t.padding * scale + 4}px`,
+        whiteSpace: t.width ? "pre-wrap" : "pre", overflowWrap: t.width ? "anywhere" : "normal",
         font: fontOf(t, t.size * scale), lineHeight: `${lineHeight(t) * scale}px`,
         padding: `${t.padding * scale}px`, color: t.color, textAlign: t.align,
         background: t.bg.endsWith("00") ? "rgba(0,0,0,0.35)" : t.bg,
         borderRadius: `${t.radius * scale}px`,
     });
+    // The browser's own wrap decides the height, so the caret line is never clipped.
+    editor.style.height = "0px";
+    editor.style.height = `${Math.max(editor.scrollHeight, m.h * scale) + 2}px`;
+}
+
+// ---------------------------------------------------------------- wrap handle
+
+let handle = null;
+
+// The one selected, unrotated text the handle belongs to (also while it is being edited).
+function handleTarget() {
+    if (state.selected.size !== 1) return null;
+    const t = byId([...state.selected][0]);
+    return t && !t.angle ? t : null;
+}
+
+function placeHandle() {
+    handle ??= makeHandle();
+    const t = handleTarget();
+    const b = t && state.bounds.get(t.id);
+    if (!b) {
+        handle.style.display = "none";
+        return;
+    }
+    // While typing, follow the editor: its height can run ahead of the last canvas frame.
+    const [sx, sy] = toScreen(b.x + b.w, b.y);
+    const h = state.editing?.id === t.id ? editor.offsetHeight : b.h * app.canvas.ds.scale;
+    Object.assign(handle.style, { display: "block", left: `${sx + 2}px`, top: `${sy}px`, height: `${Math.max(14, h)}px` });
+}
+
+function makeHandle() {
+    const el = document.createElement("div");
+    el.className = "trent-ctext-handle";
+    el.title = "Drag to set the wrap width. Wrap 0 in the style bar turns wrapping off.";
+    el.addEventListener("pointerdown", (e) => {
+        const t = handleTarget();
+        if (!t || e.button !== 0) return;
+        // preventDefault keeps the editor focused, so wrapping can be set mid-typing.
+        e.preventDefault();
+        e.stopPropagation();
+        const before = t.width ?? 0;
+        const move = (ev) => {
+            const [x] = toGraph(ev);
+            t.width = Math.max(t.size + t.padding * 2, Math.round(x - t.x));
+            renderBarField("width", t.width);
+            redraw();
+            placeEditor();
+        };
+        const up = () => {
+            window.removeEventListener("pointermove", move, true);
+            window.removeEventListener("pointerup", up, true);
+            if ((t.width ?? 0) !== before) capture();
+        };
+        window.addEventListener("pointermove", move, true);
+        window.addEventListener("pointerup", up, true);
+    });
+    document.body.appendChild(el);
+    return el;
 }
 
 // ---------------------------------------------------------------- style bar
@@ -506,9 +614,14 @@ function swatches(list, title) {
         })));
 }
 
-function numberField(key, label, min, max) {
+function renderBarField(key, value) {
+    const input = bar?.querySelector(`input[data-key="${key}"]`);
+    if (input && document.activeElement !== input) input.value = value;
+}
+
+function numberField(key, label, min, max, title = label) {
     const t = selectedItems()[0];
-    const input = el("input", { type: "number", min, max, value: t[key], title: label, class: "trent-ctext-num" });
+    const input = el("input", { type: "number", min, max, value: t[key] ?? 0, title, class: "trent-ctext-num", "data-key": key });
     input.addEventListener("input", () => {
         const v = Number(input.value);
         if (Number.isFinite(v)) applyStyle({ [key]: v }, false);
@@ -567,7 +680,8 @@ function renderBar() {
         el("div", { class: "trent-ctext-line" },
             numberField("padding", "Pad", 0, 200),
             numberField("radius", "Round", 0, 200),
-            numberField("angle", "Angle", -360, 360)),
+            numberField("angle", "Angle", -360, 360),
+            numberField("width", "Wrap", 0, 8000, "Wrap width in px (0 = no wrap). Or drag the handle on the right edge.")),
         el("div", { class: "trent-ctext-line" },
             el("button", { title: "Copy this text's style", onclick: () => { state.clipboard = pickStyle(t); toast("info", "Style copied", ""); } }, "Copy style"),
             el("button", { title: "Apply the copied style to the selected text", onclick: () => {
@@ -592,6 +706,39 @@ function placeBar() {
     const top = sy + 10 + h > window.innerHeight ? toScreen(b.x, b.y)[1] - h - 10 : sy + 10;
     bar.style.left = `${Math.max(8, Math.min(sx, window.innerWidth - bar.offsetWidth - 8))}px`;
     bar.style.top = `${Math.max(8, top)}px`;
+}
+
+// ---------------------------------------------------------------- groups
+
+// Core moves a dragged group's children through its layout store, and text is not a
+// child. So follow groups by watching them: a group whose position changed and whose size
+// did not was moved, and text centred inside its OLD rect moves by the same delta. Keyed
+// by group object, so undo and workflow loads (new group objects) never move text.
+const groupPrev = new WeakMap(); // group -> [x, y, w, h] last frame
+
+function textCentre(t) {
+    const b = state.bounds.get(t.id);
+    return b ? [b.x + b.w / 2, b.y + b.h / 2] : [t.x, t.y];
+}
+
+function followGroups(graph) {
+    const moved = new Set(); // nested groups move together: each text moves once
+    for (const g of graph?.groups ?? []) {
+        const now = [g.pos[0], g.pos[1], g.size[0], g.size[1]];
+        const prev = groupPrev.get(g);
+        groupPrev.set(g, now);
+        if (!prev) continue;
+        const dx = now[0] - prev[0], dy = now[1] - prev[1];
+        if ((!dx && !dy) || now[2] !== prev[2] || now[3] !== prev[3]) continue;
+        for (const t of visibleItems()) {
+            if (moved.has(t.id)) continue;
+            const [cx, cy] = textCentre(t);
+            if (cx < prev[0] || cx > prev[0] + prev[2] || cy < prev[1] || cy > prev[1] + prev[3]) continue;
+            t.x += dx;
+            t.y += dy;
+            moved.add(t.id);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- commands
@@ -658,6 +805,9 @@ function installStyles() {
 .trent-ctext-bar .trent-ctext-swatch { width: 18px; min-width: 18px; height: 18px; padding: 0; border-radius: 3px;
   background: linear-gradient(var(--sw), var(--sw)), repeating-conic-gradient(#888 0 25%, #555 0 50%) 0 0 / 8px 8px; }
 .trent-ctext-note { opacity: .75; }
+.trent-ctext-handle { position: fixed; z-index: 1001; display: none; width: 6px; cursor: ew-resize;
+  border-radius: 3px; background: rgba(69,182,224,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.trent-ctext-handle:hover { background: rgba(120,210,245,1); }
 `));
 }
 
