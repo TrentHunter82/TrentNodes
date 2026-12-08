@@ -1,6 +1,11 @@
 // WIRE TIE -- Shift + right-drag a line across wires; on release every wire it cut is
 // gathered into a comb sitting on the cut. Inspired by Dan Fessler's wire-tie demo.
 //
+// NODE STACK -- the same line drawn through 2+ nodes stacks them instead: left edges
+// aligned under the top node, a STACK_GAP between each, every node as wide as the widest.
+// The gap fits NKD-Reroutes' default Stack Gap (30), so linked neighbours get its weld,
+// and NKD pulls them together when one collapses (its growPushes; not repeated here).
+//
 // Not upstream comfyui-cable-management code. Like groupcomb.js it only builds an
 // ORDINARY comb, so everything after the tie -- drag, collapse, sort, flip, clipboard --
 // is the pack's own behaviour. Unlike groupcomb it cannot use the public API: api.add
@@ -21,12 +26,16 @@ const PAD = 12;
 
 const gateH = (n) => PAD * 2 + Math.max(2, Math.max(0, n - 1)) * PIN_PITCH;
 
+const STACK_GAP = 16;
+// A collapsed Vue card sizes to its title (w-max, capped) and ignores size[0], so the
+// stack width is kept here and applied as a CSS min-width while the node is collapsed.
+const STACK_WIDTH = "trent.stackWidth";
+
 // Identity-transform context for hit tests: segment paths are built in graph space.
 const hitCtx = document.createElement("canvas").getContext("2d");
 
-let cut = null; // { a, b, hits } in graph space while the drag is live
+let cut = null; // { a, b, hits, nodes, combs } in graph space while the drag is live
 let hitsFrame = 0;
-let offAt = null; // client point where a drag began while cable management is off
 
 function toast(severity, summary, detail) {
   app.extensionManager?.toast?.add?.({ severity, summary, detail, life: 4000 });
@@ -120,13 +129,132 @@ function tie(graph, hits) {
   commit();
 }
 
+function cardOf(node) {
+  return window.LiteGraph?.vueNodesMode ? document.querySelector(`.lg-node[data-node-id="${node.id}"]`) : null;
+}
+
+// The box the user SEES, in graph space. A Nodes 2.0 card can be taller than node.size
+// and a collapsed one narrower, so measure the card like NKD-Reroutes does.
+function visibleRect(node) {
+  const el = cardOf(node);
+  if (el?.offsetHeight) {
+    const c = app.canvas, r = c.canvas.getBoundingClientRect(), b = el.getBoundingClientRect();
+    return [(b.left - r.left) / c.ds.scale - c.ds.offset[0], (b.top - r.top) / c.ds.scale - c.ds.offset[1], el.offsetWidth, el.offsetHeight];
+  }
+  const br = node.boundingRect;
+  return br ? [br[0], br[1], br[2], br[3]] : null;
+}
+
+// Liang-Barsky: does segment a-b touch rect [x, y, w, h]?
+function segmentHitsRect(a, b, [x, y, w, h]) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - x], [dx, x + w - a[0]], [-dy, a[1] - y], [dy, y + h - a[1]]]) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const t = q / p;
+      if (p < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+}
+
+function findNodes(graph, a, b) {
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 4) return [];
+  const out = [];
+  for (const node of graph.nodes ?? []) {
+    if (node.flags?.pinned) continue;
+    const el = cardOf(node);
+    // Hidden cable machinery (pass-through primitives) is not a node you can see.
+    if (el && (el.style.visibility === "hidden" || el.dataset.cablemanagementHidden === "1")) continue;
+    const rect = visibleRect(node);
+    if (rect && segmentHitsRect(a, b, rect)) out.push({ node, rect });
+  }
+  return out.sort((p, q) => p.rect[1] - q.rect[1] || p.rect[0] - q.rect[0]);
+}
+
+function moveBy(node, dx, dy) {
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+  node.setPos(node.pos[0] + dx, node.pos[1] + dy);
+}
+
+function nextFrames() {
+  return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}
+
+async function stack(graph, hits) {
+  // Resize and move are one undo step: no capture may land between them.
+  const tracker = app.extensionManager?.workflow?.activeWorkflow?.changeTracker;
+  tracker?.beforeChange?.();
+  try {
+    await placeStack(graph, hits);
+  } finally {
+    tracker?.afterChange?.();
+  }
+}
+
+async function placeStack(graph, hits) {
+  const open = hits.filter((h) => !h.node.flags?.collapsed);
+  const width = Math.max(...(open.length ? open : hits).map((h) => h.rect[2]));
+  for (const { node } of hits) {
+    // Every member, so one collapsed later keeps the stack width too.
+    if (window.LiteGraph?.vueNodesMode) node.properties[STACK_WIDTH] = width;
+    if (!node.flags?.collapsed && node.size[0] < width) {
+      // Card width tracks size[0] 1:1 in Nodes 2.0 (and is the node width in legacy).
+      node.setSize([width, node.size[1]]);
+    }
+  }
+  graph.setDirtyCanvas(true, true);
+  // Wider widgets can re-wrap and change heights: measure only after layout settles.
+  await nextFrames();
+  const [x0, y0] = hits[0].rect;
+  let y = y0;
+  for (const { node } of hits) {
+    const r = visibleRect(node);
+    moveBy(node, x0 - r[0], y - r[1]);
+    y += r[3] + STACK_GAP;
+  }
+  graph.setDirtyCanvas(true, true);
+  await nextFrames();
+}
+
+// Per frame: a collapsed stack member gets the stored stack width as a CSS min-width; an
+// open one loses it, so a manual resize is never blocked by a leftover min-width.
+function applyStackWidths(graph) {
+  if (!window.LiteGraph?.vueNodesMode) return;
+  for (const node of graph?.nodes ?? []) {
+    const w = node.properties?.[STACK_WIDTH];
+    if (w == null) continue;
+    const el = cardOf(node);
+    if (!el) continue;
+    const want = node.flags?.collapsed ? `${w}px` : "";
+    if (el.style.minWidth !== want) el.style.minWidth = want;
+  }
+}
+
 function drawCut(canvas, ctx) {
   if (!cut) return;
   const s = canvas.ds.scale;
+  const stacking = cut.nodes.length >= 2;
   ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
-  ctx.lineWidth = (canvas.connections_width ?? 3) + 4;
-  for (const h of cut.hits) ctx.stroke(h.seg.path);
+  if (stacking) {
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 2 / s;
+    for (const { rect } of cut.nodes) {
+      ctx.beginPath();
+      ctx.roundRect(rect[0] - 4 / s, rect[1] - 4 / s, rect[2] + 8 / s, rect[3] + 8 / s, 10 / s);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = (canvas.connections_width ?? 3) + 4;
+    for (const h of cut.hits) ctx.stroke(h.seg.path);
+  }
   ctx.setLineDash([6 / s, 4 / s]);
   ctx.lineWidth = 1.5 / s;
   ctx.strokeStyle = "#fff";
@@ -134,9 +262,9 @@ function drawCut(canvas, ctx) {
   ctx.moveTo(cut.a[0], cut.a[1]);
   ctx.lineTo(cut.b[0], cut.b[1]);
   ctx.stroke();
-  const n = cut.hits.length;
+  const n = stacking ? cut.nodes.length : cut.hits.length;
   if (n) {
-    const text = n === 1 ? "Tie needs 2+ wires" : `Tie ${n} wires`;
+    const text = stacking ? `Stack ${n} nodes` : n === 1 ? "Tie needs 2+ wires" : `Tie ${n} wires`;
     ctx.font = `${12 / s}px Arial`;
     const w = ctx.measureText(text).width + 12 / s;
     const x = cut.b[0] + 12 / s, y = cut.b[1] + 10 / s;
@@ -156,7 +284,8 @@ function refreshHits() {
   hitsFrame = 0;
   const canvas = app.canvas, graph = activeGraph(app);
   if (!cut || !canvas || !graph) return;
-  cut.hits = findHits(canvas, graph, cut.a, cut.b);
+  cut.nodes = findNodes(graph, cut.a, cut.b);
+  cut.hits = cut.combs && cut.nodes.length < 2 ? findHits(canvas, graph, cut.a, cut.b) : [];
   canvas.setDirty(true, false);
 }
 
@@ -169,6 +298,16 @@ function finish() {
   canvas?.setDirty(true, false);
   if (!done || !canvas || !graph) return;
   if (Math.hypot(done.b[0] - done.a[0], done.b[1] - done.a[1]) < 4) return;
+  const nodes = findNodes(graph, done.a, done.b);
+  if (nodes.length >= 2) {
+    stack(graph, nodes);
+    return;
+  }
+  if (!done.combs) {
+    // Combs do not draw while the pack is off, so there is nothing to tie into.
+    toast("info", "Wire tie is off", "Turn on Cable Management (combs, ribbons, wire tie) in Settings > LiteGraph > Graph. Stacking nodes works without it.");
+    return;
+  }
   const hits = findHits(canvas, graph, done.a, done.b);
   if (hits.length >= 2) {
     tie(graph, hits);
@@ -178,6 +317,9 @@ function finish() {
     toast("info", "Nothing to tie", "A tie needs at least two wires.");
   }
 }
+
+// Shift ALONE: Ripple Edit owns Ctrl / Ctrl+Shift / Ctrl+Alt + right-drag.
+const ours = (e) => e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
 
 function install() {
   const canvasEl = () => app.canvas?.canvas;
@@ -189,16 +331,10 @@ function install() {
   // Window CAPTURE listeners: litegraph binds its pointer handlers at construction, so
   // prototype patches never see real events (see noodle_wrangler.js).
   window.addEventListener("pointerdown", (e) => {
-    offAt = null;
-    if (cut || e.button !== 2 || !e.shiftKey || e.target !== canvasEl()) return;
-    if (!isEnabled()) {
-      // Combs do not draw while the pack is off, so there is nothing to tie into.
-      // The event stays core's; only a real drag gets told why nothing happened.
-      offAt = [e.clientX, e.clientY];
-      return;
-    }
+    if (cut || e.button !== 2 || !ours(e) || e.target !== canvasEl()) return;
     const p = graphPt(e);
-    cut = { a: p, b: p, hits: [] };
+    // Stacking needs no combs, so the gesture runs with cable management off too.
+    cut = { a: p, b: p, hits: [], nodes: [], combs: isEnabled() };
     e.preventDefault();
     e.stopPropagation();
   }, true);
@@ -211,14 +347,7 @@ function install() {
   }, true);
 
   window.addEventListener("pointerup", (e) => {
-    if (e.button !== 2) return;
-    if (offAt) {
-      const moved = Math.hypot(e.clientX - offAt[0], e.clientY - offAt[1]);
-      offAt = null;
-      if (moved > 10) toast("info", "Wire tie is off", "Turn on Cable Management (combs, ribbons, wire tie) in Settings > LiteGraph > Graph.");
-      return;
-    }
-    if (!cut) return;
+    if (e.button !== 2 || !cut) return;
     cut.b = graphPt(e);
     e.preventDefault();
     e.stopPropagation();
@@ -228,7 +357,7 @@ function install() {
   // Windows raises contextmenu AFTER the button comes up, so the gesture is over by
   // then; a Shift + right-click on the canvas is ours either way.
   window.addEventListener("contextmenu", (e) => {
-    if (!cut && !(e.shiftKey && e.target === canvasEl() && isEnabled())) return;
+    if (!cut && !(ours(e) && e.target === canvasEl())) return;
     e.preventDefault();
     e.stopPropagation();
   }, true);
@@ -242,14 +371,16 @@ function install() {
   }, true);
   window.addEventListener("blur", () => {
     cut = null;
-    offAt = null;
   });
 
   const canvas = app.canvas;
   const prev = canvas.onDrawForeground;
   canvas.onDrawForeground = function (ctx, area) {
     if (prev) prev.call(this, ctx, area);
-    try { drawCut(this, ctx); } catch (e) { /* never break drawing */ }
+    try {
+      applyStackWidths(activeGraph(app));
+      drawCut(this, ctx);
+    } catch (e) { /* never break drawing */ }
   };
 }
 

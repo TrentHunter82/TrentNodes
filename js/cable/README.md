@@ -67,11 +67,27 @@ cut, lanes ordered top to bottom along the line. Escape cancels.
 - Needs at least two wires. A bundle that mostly flows right to left gets mirrored
   gates.
 - Shift + right-click on the canvas no longer opens the context menu.
+- Shift ONLY: Ctrl, Ctrl + Shift and Ctrl + Alt + right-drag belong to Ripple Edit
+  (push, pull, align), so the tie ignores any drag that also holds Ctrl, Alt or Meta.
 - Does not work with circuit noodles on: they draw no hit paths, so a toast says
   to turn them off.
 - Needs the "Cable Management (combs, ribbons, wire tie)" master setting on. With it
   off, a Shift + right-drag shows a toast that says so. It does not need the pins:
   "Cable Management pins, drawers and bottom outputs" is off by default.
+
+### Node stack (same gesture)
+
+Draw the Shift + right-drag line through **2 or more nodes** and they are stacked instead
+of tied. The label shows "Stack N nodes" before you let go; Escape cancels.
+
+- The top node stays. The others line up under its left edge, in their current
+  top-to-bottom order, 16 px apart, all as wide as the widest open node.
+- A collapsed member keeps the stack width (stored as `trent.stackWidth` in the node's
+  properties and applied as a CSS min-width while it is collapsed; Nodes 2.0 only).
+- One undo step. Pinned nodes are skipped. Works with cable management off.
+- The 16 px gap fits NKD-Reroutes' default Stack Gap (30), so linked neighbours get its
+  weld, and NKD pulls them together when one collapses. Without NKD you still get the
+  aligned column.
 
 ## Do not run the original alongside
 
