@@ -34,7 +34,10 @@ const STACK_WIDTH = "trent.stackWidth";
 // Identity-transform context for hit tests: segment paths are built in graph space.
 const hitCtx = document.createElement("canvas").getContext("2d");
 
-let cut = null; // { a, b, hits, nodes, combs } in graph space while the drag is live
+// { pts, b, hits, nodes, combs } in graph space while the drag is live. pts are the start
+// and every pivot (left click mid-drag); the line runs pts[0] -> ... -> pts[n-1] -> b.
+let cut = null;
+let leftHeld = false;
 let hitsFrame = 0;
 
 function toast(severity, summary, detail) {
@@ -56,13 +59,23 @@ function segmentLinks(graph, seg) {
   return graph.links.has(seg.id) ? [seg.id] : []; // floating links are not tieable
 }
 
-function findHits(canvas, graph, a, b) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (len < 4) return [];
+// The cut as straight legs: start -> pivots -> pointer.
+function legsOf(c) {
+  const pts = [...c.pts, c.b];
+  const legs = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    if (Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) >= 1) legs.push([pts[i], pts[i + 1]]);
+  }
+  return legs;
+}
+
+const cutLength = (legs) => legs.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+
+function findHits(canvas, graph, legs) {
+  if (cutLength(legs) < 4) return [];
   // Sample no farther apart than the stroke is wide, or a wire crossing square-on
   // can slip between two samples.
   hitCtx.lineWidth = (canvas.connections_width ?? 3) + 4;
-  const steps = Math.ceil(len / (hitCtx.lineWidth * 0.8));
   const found = [];
   for (const seg of canvas.renderedPaths ?? []) {
     if (!seg.path) continue;
@@ -70,13 +83,19 @@ function findHits(canvas, graph, a, b) {
     if (seg instanceof window.LiteGraph.Reroute && combCrossing(seg.parentId, seg.id)) continue;
     const links = segmentLinks(graph, seg);
     if (!links.length) continue;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const x = a[0] + (b[0] - a[0]) * t;
-      const y = a[1] + (b[1] - a[1]) * t;
-      if (hitCtx.isPointInStroke(seg.path, x, y)) {
-        found.push({ seg, links, t, x, y });
-        break;
+    // t runs along the whole polyline (leg k covers k..k+1), so "first hit" still means
+    // nearest the drag start.
+    hit: for (let k = 0; k < legs.length; k++) {
+      const [a, b] = legs[k];
+      const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (hitCtx.lineWidth * 0.8));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = a[0] + (b[0] - a[0]) * t;
+        const y = a[1] + (b[1] - a[1]) * t;
+        if (hitCtx.isPointInStroke(seg.path, x, y)) {
+          found.push({ seg, links, t: k + t, x, y });
+          break hit;
+        }
       }
     }
   }
@@ -162,8 +181,8 @@ function segmentHitsRect(a, b, [x, y, w, h]) {
   return true;
 }
 
-function findNodes(graph, a, b) {
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 4) return [];
+function findNodes(graph, legs) {
+  if (cutLength(legs) < 4) return [];
   const out = [];
   for (const node of graph.nodes ?? []) {
     if (node.flags?.pinned) continue;
@@ -171,7 +190,7 @@ function findNodes(graph, a, b) {
     // Hidden cable machinery (pass-through primitives) is not a node you can see.
     if (el && (el.style.visibility === "hidden" || el.dataset.cablemanagementHidden === "1")) continue;
     const rect = visibleRect(node);
-    if (rect && segmentHitsRect(a, b, rect)) out.push({ node, rect });
+    if (rect && legs.some(([a, b]) => segmentHitsRect(a, b, rect))) out.push({ node, rect });
   }
   return out.sort((p, q) => p.rect[1] - q.rect[1] || p.rect[0] - q.rect[0]);
 }
@@ -259,9 +278,17 @@ function drawCut(canvas, ctx) {
   ctx.lineWidth = 1.5 / s;
   ctx.strokeStyle = "#fff";
   ctx.beginPath();
-  ctx.moveTo(cut.a[0], cut.a[1]);
+  ctx.moveTo(cut.pts[0][0], cut.pts[0][1]);
+  for (const p of cut.pts.slice(1)) ctx.lineTo(p[0], p[1]);
   ctx.lineTo(cut.b[0], cut.b[1]);
   ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#fff";
+  for (const p of cut.pts.slice(1)) {
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 4 / s, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const n = stacking ? cut.nodes.length : cut.hits.length;
   if (n) {
     const text = stacking ? `Stack ${n} nodes` : n === 1 ? "Tie needs 2+ wires" : `Tie ${n} wires`;
@@ -284,8 +311,9 @@ function refreshHits() {
   hitsFrame = 0;
   const canvas = app.canvas, graph = activeGraph(app);
   if (!cut || !canvas || !graph) return;
-  cut.nodes = findNodes(graph, cut.a, cut.b);
-  cut.hits = cut.combs && cut.nodes.length < 2 ? findHits(canvas, graph, cut.a, cut.b) : [];
+  const legs = legsOf(cut);
+  cut.nodes = findNodes(graph, legs);
+  cut.hits = cut.combs && cut.nodes.length < 2 ? findHits(canvas, graph, legs) : [];
   canvas.setDirty(true, false);
 }
 
@@ -297,8 +325,9 @@ function finish() {
   hitsFrame = 0;
   canvas?.setDirty(true, false);
   if (!done || !canvas || !graph) return;
-  if (Math.hypot(done.b[0] - done.a[0], done.b[1] - done.a[1]) < 4) return;
-  const nodes = findNodes(graph, done.a, done.b);
+  const legs = legsOf(done);
+  if (cutLength(legs) < 4) return;
+  const nodes = findNodes(graph, legs);
   if (nodes.length >= 2) {
     stack(graph, nodes);
     return;
@@ -308,7 +337,7 @@ function finish() {
     toast("info", "Wire tie is off", "Turn on Cable Management (combs, ribbons, wire tie) in Settings > LiteGraph > Graph. Stacking nodes works without it.");
     return;
   }
-  const hits = findHits(canvas, graph, done.a, done.b);
+  const hits = findHits(canvas, graph, legs);
   if (hits.length >= 2) {
     tie(graph, hits);
   } else if (getCircuit() && !window.LiteGraph?.vueNodesMode) {
@@ -328,31 +357,74 @@ function install() {
     return [p[0], p[1]];
   };
 
+  const swallow = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  // A left click mid-drag pins a pivot; the line carries on from there.
+  const pivot = (e) => {
+    leftHeld = true;
+    const p = graphPt(e);
+    cut.pts.push(p);
+    cut.b = p;
+    refreshHits();
+  };
+
   // Window CAPTURE listeners: litegraph binds its pointer handlers at construction, so
   // prototype patches never see real events (see noodle_wrangler.js).
   window.addEventListener("pointerdown", (e) => {
-    if (cut || e.button !== 2 || !ours(e) || e.target !== canvasEl()) return;
+    if (cut) {
+      // Only reached if the browser reports the left press as its own pointerdown.
+      if (e.button === 0 && !leftHeld) pivot(e);
+      swallow(e);
+      return;
+    }
+    if (e.button !== 2 || !ours(e) || e.target !== canvasEl()) return;
     const p = graphPt(e);
     // Stacking needs no combs, so the gesture runs with cable management off too.
-    cut = { a: p, b: p, hits: [], nodes: [], combs: isEnabled() };
-    e.preventDefault();
-    e.stopPropagation();
+    cut = { pts: [p], b: p, hits: [], nodes: [], combs: isEnabled() };
+    leftHeld = false;
+    swallow(e);
   }, true);
 
   window.addEventListener("pointermove", (e) => {
     if (!cut) return;
+    // A second button pressed while the right one is down arrives as a pointermove
+    // with button 0 (a chorded press), not a pointerdown.
+    if (e.button === 0 && e.buttons & 1 && !leftHeld) {
+      pivot(e);
+      swallow(e);
+      return;
+    }
+    if (!(e.buttons & 1)) leftHeld = false;
+    // Right button gone, whichever button came up last: the gesture is over.
+    if (!(e.buttons & 2)) {
+      cut.b = graphPt(e);
+      swallow(e);
+      finish();
+      return;
+    }
     cut.b = graphPt(e);
     if (!hitsFrame) hitsFrame = requestAnimationFrame(refreshHits);
     app.canvas.setDirty(true, false);
   }, true);
 
   window.addEventListener("pointerup", (e) => {
-    if (e.button !== 2 || !cut) return;
+    if (!cut) return;
+    swallow(e);
+    if (e.button !== 2 && e.buttons & 2) {
+      leftHeld = false;
+      return;
+    }
     cut.b = graphPt(e);
-    e.preventDefault();
-    e.stopPropagation();
     finish();
   }, true);
+  // Compat mouse events and the click from a pivot must not select or open anything.
+  for (const type of ["mousedown", "mouseup", "click", "dblclick"]) {
+    window.addEventListener(type, (e) => {
+      if (cut && e.button === 0) swallow(e);
+    }, true);
+  }
 
   // Windows raises contextmenu AFTER the button comes up, so the gesture is over by
   // then; a Shift + right-click on the canvas is ours either way.
@@ -363,10 +435,15 @@ function install() {
   }, true);
 
   window.addEventListener("keydown", (e) => {
-    if (cut && e.key === "Escape") {
+    if (!cut) return;
+    if (e.key === "Escape") {
       cut = null;
       app.canvas?.setDirty(true, false);
       e.stopPropagation();
+    } else if (e.key === "Backspace" && cut.pts.length > 1) {
+      cut.pts.pop();
+      refreshHits();
+      swallow(e);
     }
   }, true);
   window.addEventListener("blur", () => {

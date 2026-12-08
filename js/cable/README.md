@@ -67,6 +67,9 @@ cut, lanes ordered top to bottom along the line. Escape cancels.
 - Needs at least two wires. A bundle that mostly flows right to left gets mirrored
   gates.
 - Shift + right-click on the canvas no longer opens the context menu.
+- **Pivots:** while you hold the right button, a **left click** pins a pivot and the line
+  carries on from there, so one gesture can reach wires or nodes that no straight line
+  passes through. **Backspace** removes the last pivot. Works for ties and stacks.
 - Shift ONLY: Ctrl, Ctrl + Shift and Ctrl + Alt + right-drag belong to Ripple Edit
   (push, pull, align), so the tie ignores any drag that also holds Ctrl, Alt or Meta.
 - Does not work with circuit noodles on: they draw no hit paths, so a toast says
