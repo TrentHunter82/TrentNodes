@@ -15,6 +15,7 @@ import { app } from "../../scripts/app.js";
  *   double-click       edit the text (ctrl+enter or click away to finish)
  *   right-edge handle  drag to set a wrap width (also while typing); 0 in Wrap = no wrap
  *   group drag         text whose centre is inside the group moves with it
+ *   text drags snap with core Smart Guides (same settings and guide lines as nodes)
  *   delete             remove the selected text
  */
 
@@ -42,6 +43,29 @@ const FONTS = [
 ];
 
 const state = { selected: new Set(), bounds: new Map(), drag: null, editing: null, clipboard: null };
+
+// Core Smart Guides for text drags. Core does not export it to extensions, so find its
+// litegraph chunk among the loaded scripts and import that same URL (same module
+// instance, so the same registered provider and your Smart Guides settings). Hashed file
+// and minified export names change per build; the function name does not. Not found ->
+// text drags simply do not snap.
+let startMoveSnap = null;
+
+async function findSmartGuides() {
+    const url = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/assets\/litegraph-[^/]+\.js$/.test(n));
+    if (!url) return;
+    const mod = await import(url).catch(() => null);
+    startMoveSnap = Object.values(mod ?? {}).find((v) => typeof v === "function" && v.name === "startMoveSnap") ?? null;
+}
+
+// What moveSnap reads from a moving item: its box, and that it is not pinned.
+function snapProxy(ids) {
+    const boxes = ids.map((id) => state.bounds.get(id)).filter(Boolean);
+    if (!boxes.length) return null;
+    const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+    const r = Math.max(...boxes.map((b) => b.x + b.w)), btm = Math.max(...boxes.map((b) => b.y + b.h));
+    return { boundingRect: [x, y, r - x, btm - y], pinned: false };
+}
 
 // ---------------------------------------------------------------- data
 
@@ -330,7 +354,11 @@ function onPointerDown(e) {
         });
         select(ids);
     }
-    state.drag = { start: [x, y], from: ids.map((id) => [id, byId(id).x, byId(id).y]), moved: e.altKey };
+    const proxy = startMoveSnap && snapProxy(ids);
+    state.drag = {
+        start: [x, y], from: ids.map((id) => [id, byId(id).x, byId(id).y]), moved: e.altKey,
+        snap: proxy ? startMoveSnap(app.canvas, [proxy]) : null,
+    };
     window.addEventListener("pointermove", onPointerMove, true);
     window.addEventListener("pointerup", onPointerUp, true);
 }
@@ -339,8 +367,9 @@ function onPointerMove(e) {
     const d = state.drag;
     if (!d) return;
     const [x, y] = toGraph(e);
-    const dx = x - d.start[0], dy = y - d.start[1];
+    let dx = x - d.start[0], dy = y - d.start[1];
     if (Math.abs(dx) + Math.abs(dy) > 0.5) d.moved = true;
+    if (d.snap) ({ x: dx, y: dy } = d.snap.offset({ x: dx, y: dy }, { snapToGrid: false }));
     for (const [id, ox, oy] of d.from) {
         const t = byId(id);
         if (t) { t.x = ox + dx; t.y = oy + dy; }
@@ -351,6 +380,7 @@ function onPointerMove(e) {
 function onPointerUp() {
     window.removeEventListener("pointermove", onPointerMove, true);
     window.removeEventListener("pointerup", onPointerUp, true);
+    state.drag?.snap?.stop();
     if (state.drag?.moved) capture();
     state.drag = null;
 }
@@ -860,6 +890,7 @@ app.registerExtension({
 
     async setup() {
         installStyles();
+        findSmartGuides();
         window.addEventListener("pointerdown", onPointerDown, true);
         window.addEventListener("dblclick", onDblClick, true);
         window.addEventListener("keydown", onKeyDown, true);
