@@ -15,6 +15,7 @@ import { app } from "../../scripts/app.js";
  *   double-click       edit the text (ctrl+enter or click away to finish)
  *   right-edge handle  drag to set a wrap width (also while typing); 0 in Wrap = no wrap
  *   group drag         text whose centre is inside the group moves with it
+ *   Fit Group To Contents includes text centred inside the group
  *   text drags snap with core Smart Guides (same settings and guide lines as nodes)
  *   delete             remove the selected text
  */
@@ -789,6 +790,25 @@ function followGroups(graph) {
     }
 }
 
+// "Fit Group To Contents" (and grouping selected nodes) sizes a group with resizeTo(),
+// which only reads each object's boundingRect. Text centred inside the group joins in.
+function installGroupFit() {
+    const proto = window.LiteGraph?.LGraphGroup?.prototype;
+    if (!proto || proto.__trentCanvasTextFit) return;
+    const orig = proto.resizeTo;
+    proto.resizeTo = function (objects, padding) {
+        const [gx, gy] = this.pos, [gw, gh] = this.size;
+        const texts = visibleItems().flatMap((t) => {
+            const b = state.bounds.get(t.id);
+            if (!b) return [];
+            const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+            return cx < gx || cx > gx + gw || cy < gy || cy > gy + gh ? [] : [{ boundingRect: [b.x, b.y, b.w, b.h] }];
+        });
+        return orig.call(this, texts.length ? [...objects, ...texts] : objects, padding);
+    };
+    proto.__trentCanvasTextFit = true;
+}
+
 // ---------------------------------------------------------------- commands
 
 function addAtMouse() {
@@ -891,6 +911,7 @@ app.registerExtension({
     async setup() {
         installStyles();
         findSmartGuides();
+        installGroupFit();
         window.addEventListener("pointerdown", onPointerDown, true);
         window.addEventListener("dblclick", onDblClick, true);
         window.addEventListener("keydown", onKeyDown, true);
