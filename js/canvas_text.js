@@ -10,10 +10,11 @@ import { app } from "../../scripts/app.js";
  * Label, whose Vue node box is invisible and far wider than its text.
  *
  *   T                  add text at the mouse
- *   click / shift      select / add to selection (style bar opens)
+ *   click / shift      select / add to selection
  *   drag, alt+drag     move / duplicate
- *   double-click       edit the text (ctrl+enter or click away to finish)
- *   right-edge handle  drag to set a wrap width (also while typing); 0 in Wrap = no wrap
+ *   double-click       edit the text; the style bar and wrap handle show only while
+ *                      editing (ctrl+enter or click away to finish)
+ *   right-edge handle  drag to set a wrap width; 0 in Wrap = no wrap
  *   group drag         text whose centre is inside the group moves with it
  *   Fit Group To Contents includes text centred inside the group
  *   text drags snap with core Smart Guides (same settings and guide lines as nodes)
@@ -327,7 +328,10 @@ function onPointerDown(e) {
     if (!c) return;
     if (e.target !== c.canvas) {
         // A click on a node, a panel or a menu hands Delete and Escape back to core.
-        if (!e.target.closest?.(".trent-ctext-bar, .trent-ctext-editor, .trent-ctext-handle")) clearSelection();
+        if (!e.target.closest?.(".trent-ctext-bar, .trent-ctext-editor, .trent-ctext-handle")) {
+            finishEdit();
+            clearSelection();
+        }
         return;
     }
     if (state.editing) finishEdit();
@@ -427,6 +431,7 @@ function startEdit(t) {
     if (!t) return;
     select([t.id]);
     state.editing = { id: t.id, before: t.text };
+    renderBar();
     editor ??= makeEditor();
     editor.value = t.text;
     editor.style.display = "block";
@@ -439,6 +444,8 @@ function startEdit(t) {
 function finishEdit(cancel = false) {
     const ed = state.editing;
     if (!ed) return;
+    // A style field still holding focus commits its value while the text is still the target.
+    if (bar?.contains(document.activeElement)) document.activeElement.blur();
     state.editing = null;
     editor.style.display = "none";
     const t = byId(ed.id);
@@ -448,10 +455,10 @@ function finishEdit(cancel = false) {
         if (!t.text) {
             removeItems(new Set([t.id]));
             state.selected.delete(t.id);
-            renderBar();
         }
         if (t.text !== ed.before) capture();
     }
+    renderBar();
     redraw();
 }
 
@@ -474,7 +481,10 @@ function makeEditor() {
         if (e.key === "Escape") finishEdit(true);
         else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) finishEdit();
     });
-    ta.addEventListener("blur", () => finishEdit());
+    // Focus moving into the style bar keeps the edit open.
+    ta.addEventListener("blur", (e) => {
+        if (!e.relatedTarget?.closest?.(".trent-ctext-bar")) finishEdit();
+    });
     document.body.appendChild(ta);
     return ta;
 }
@@ -505,10 +515,9 @@ function placeEditor() {
 
 let handle = null;
 
-// The one selected, unrotated text the handle belongs to (also while it is being edited).
+// The unrotated text being edited.
 function handleTarget() {
-    if (state.selected.size !== 1) return null;
-    const t = byId([...state.selected][0]);
+    const t = state.editing && byId(state.editing.id);
     return t && !t.angle ? t : null;
 }
 
@@ -522,7 +531,7 @@ function placeHandle() {
     }
     // While typing, follow the editor: its height can run ahead of the last canvas frame.
     const [sx, sy] = toScreen(b.x + b.w, b.y);
-    const h = state.editing?.id === t.id ? editor.offsetHeight : b.h * app.canvas.ds.scale;
+    const h = editor.offsetHeight;
     Object.assign(handle.style, { display: "block", left: `${sx + 2}px`, top: `${sy}px`, height: `${Math.max(14, h)}px` });
 }
 
@@ -681,8 +690,12 @@ async function loadSystemFonts(list) {
 }
 
 function renderBar() {
-    bar ??= document.body.appendChild(el("div", { class: "trent-ctext-bar", onpointerdown: (e) => e.stopPropagation() }));
-    const items = selectedItems();
+    bar ??= document.body.appendChild(el("div", { class: "trent-ctext-bar", onpointerdown: (e) => {
+        e.stopPropagation();
+        // Buttons and empty bar space keep the editor focused; only fields take focus.
+        if (!e.target.closest("input, select, textarea")) e.preventDefault();
+    } }));
+    const items = state.editing ? selectedItems() : [];
     if (!items.length) {
         bar.style.display = "none";
         return;
@@ -721,8 +734,7 @@ function renderBar() {
                 renderBar();
             } }, "Paste style"),
             el("button", { title: "New text uses this style", onclick: () => { setSetting(STYLE_SETTING, pickStyle(t)); toast("success", "Default style saved", "New text uses this style."); } }, "Set default"),
-            el("button", { class: "danger", title: "Delete the selected text", onclick: () => { removeItems(state.selected); clearSelection(); capture(); } }, "Delete")),
-        items.length > 1 ? el("div", { class: "trent-ctext-note" }, `${items.length} texts selected: changes apply to all.`) : "",
+            el("button", { class: "danger", title: "Delete the selected text", onclick: () => { finishEdit(true); removeItems(state.selected); clearSelection(); capture(); } }, "Delete")),
     );
     bar.style.display = "flex";
     placeBar();
