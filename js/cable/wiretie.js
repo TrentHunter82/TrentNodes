@@ -18,6 +18,7 @@ import { activeGraph, nodeById } from "./graph.js";
 import { isEnabled } from "./enabled.js";
 import { combCrossing, combRecords, layoutComb, mintTooth } from "./pathing/combs.js";
 import { getCircuit } from "../noodle_wrangler.js";
+import { moveText, textBoxes } from "../canvas_text.js";
 
 // Mirrors the private geometry in pathing/combs.js (same as groupcomb.js).
 const GATE_W = 24;
@@ -181,16 +182,18 @@ function segmentHitsRect(a, b, [x, y, w, h]) {
   return true;
 }
 
-function findNodes(graph, legs) {
+// Nodes and Canvas Text the line crosses, top to bottom: { node, rect } or { text, rect }.
+function findStackItems(graph, legs) {
   if (cutLength(legs) < 4) return [];
-  const out = [];
+  const hit = (rect) => legs.some(([a, b]) => segmentHitsRect(a, b, rect));
+  const out = textBoxes().filter((t) => hit(t.rect)).map((t) => ({ text: t.id, rect: t.rect }));
   for (const node of graph.nodes ?? []) {
     if (node.flags?.pinned) continue;
     const el = cardOf(node);
     // Hidden cable machinery (pass-through primitives) is not a node you can see.
     if (el && (el.style.visibility === "hidden" || el.dataset.cablemanagementHidden === "1")) continue;
     const rect = visibleRect(node);
-    if (rect && legs.some(([a, b]) => segmentHitsRect(a, b, rect))) out.push({ node, rect });
+    if (rect && hit(rect)) out.push({ node, rect });
   }
   return out.sort((p, q) => p.rect[1] - q.rect[1] || p.rect[0] - q.rect[0]);
 }
@@ -216,9 +219,11 @@ async function stack(graph, hits) {
 }
 
 async function placeStack(graph, hits) {
-  const open = hits.filter((h) => !h.node.flags?.collapsed);
-  const width = Math.max(...(open.length ? open : hits).map((h) => h.rect[2]));
-  for (const { node } of hits) {
+  // Text keeps its own width; only nodes are widened to the widest node.
+  const nodes = hits.filter((h) => h.node);
+  const open = nodes.filter((h) => !h.node.flags?.collapsed);
+  const width = Math.max(...(open.length ? open : nodes).map((h) => h.rect[2]));
+  for (const { node } of nodes) {
     // Every member, so one collapsed later keeps the stack width too.
     if (window.LiteGraph?.vueNodesMode) node.properties[STACK_WIDTH] = width;
     if (!node.flags?.collapsed && node.size[0] < width) {
@@ -231,9 +236,11 @@ async function placeStack(graph, hits) {
   await nextFrames();
   const [x0, y0] = hits[0].rect;
   let y = y0;
-  for (const { node } of hits) {
-    const r = visibleRect(node);
-    moveBy(node, x0 - r[0], y - r[1]);
+  const boxes = new Map(textBoxes().map((t) => [t.id, t.rect]));
+  for (const h of hits) {
+    const r = h.node ? visibleRect(h.node) : boxes.get(h.text) ?? h.rect;
+    if (h.node) moveBy(h.node, x0 - r[0], y - r[1]);
+    else moveText(h.text, x0 - r[0], y - r[1]);
     y += r[3] + STACK_GAP;
   }
   graph.setDirtyCanvas(true, true);
@@ -301,7 +308,8 @@ function drawCut(canvas, ctx) {
   }
   const n = stacking ? cut.nodes.length : cut.hits.length;
   if (n) {
-    const text = stacking ? `Stack ${n} nodes` : n === 1 ? "Tie needs 2+ wires" : `Tie ${n} wires`;
+    const what = cut.nodes.some((h) => h.text) ? "items" : "nodes";
+    const text = stacking ? `Stack ${n} ${what}` : n === 1 ? "Tie needs 2+ wires" : `Tie ${n} wires`;
     ctx.font = `${12 / s}px Arial`;
     const w = ctx.measureText(text).width + 12 / s;
     const x = cut.b[0] + 12 / s, y = cut.b[1] + 10 / s;
@@ -322,7 +330,7 @@ function refreshHits() {
   const canvas = app.canvas, graph = activeGraph(app);
   if (!cut || !canvas || !graph) return;
   const legs = legsOf(cut);
-  cut.nodes = findNodes(graph, legs);
+  cut.nodes = findStackItems(graph, legs);
   cut.hits = cut.combs && cut.nodes.length < 2 ? findHits(canvas, graph, legs) : [];
   canvas.setDirty(true, false);
 }
@@ -337,7 +345,7 @@ function finish() {
   if (!done || !canvas || !graph) return;
   const legs = legsOf(done);
   if (cutLength(legs) < 4) return;
-  const nodes = findNodes(graph, legs);
+  const nodes = findStackItems(graph, legs);
   if (nodes.length >= 2) {
     stack(graph, nodes);
     return;

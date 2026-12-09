@@ -87,6 +87,8 @@ of tied. The label shows "Stack N nodes" before you let go; Escape cancels.
   top-to-bottom order, 16 px apart, all as wide as the widest open node.
 - A collapsed member keeps the stack width (stored as `trent.stackWidth` in the node's
   properties and applied as a CSS min-width while it is collapsed; Nodes 2.0 only).
+- **Canvas Text** the line crosses joins the stack too (same left edge and gap, its own
+  width kept). The label then reads "Stack N items". Two text boxes alone also stack.
 - One undo step. Pinned nodes are skipped. Works with cable management off.
 - The 16 px gap fits NKD-Reroutes' default Stack Gap (30), so linked neighbours get its
   weld, and NKD pulls them together when one collapses. Without NKD you still get the

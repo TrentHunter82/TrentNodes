@@ -708,6 +708,24 @@ function placeBar() {
     bar.style.top = `${Math.max(8, top)}px`;
 }
 
+// ---------------------------------------------------------------- stack gesture
+
+// For the Shift + right-drag stack (cable/wiretie.js): text boxes drawn last frame, and a mover.
+export function textBoxes() {
+    return visibleItems().flatMap((t) => {
+        const b = state.bounds.get(t.id);
+        return b ? [{ id: t.id, rect: [b.x, b.y, b.w, b.h] }] : [];
+    });
+}
+
+export function moveText(id, dx, dy) {
+    const t = byId(id);
+    if (!t) return;
+    t.x += dx;
+    t.y += dy;
+    redraw();
+}
+
 // ---------------------------------------------------------------- groups
 
 // Core moves a dragged group's children through its layout store, and text is not a
