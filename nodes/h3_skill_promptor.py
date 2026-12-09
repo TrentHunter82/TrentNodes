@@ -548,8 +548,9 @@ class H3LocalLLMStop:
                     "default": llamacpp_server.DEFAULT_PORT,
                     "min": 1024, "max": 65535,
                     "tooltip": (
-                        "Also reaps an orphaned llama-server on this port "
-                        "(leftover of a hard ComfyUI crash)."
+                        "Port to check for a llama-server this ComfyUI did "
+                        "not start (left by a hard crash). It is reported, "
+                        "not killed: close it yourself."
                     ),
                 }),
             },
@@ -561,8 +562,8 @@ class H3LocalLLMStop:
     CATEGORY = "Trent/VLM"
     OUTPUT_NODE = True
     DESCRIPTION = (
-        "Stops the llama-server the H3 Skill Promptor spawned (or an "
-        "orphaned one from a crashed session). Process death releases "
+        "Stops the llama-server the H3 Skill Promptor spawned, and reports "
+        "one left on the port by a crashed session. Process death releases "
         "all of its VRAM immediately. Wire something into `after` to "
         "control WHEN it runs - unconnected output nodes execute first."
     )
@@ -574,8 +575,8 @@ class H3LocalLLMStop:
     def stop(self, after=None, port=llamacpp_server.DEFAULT_PORT):
         if llamacpp_server.stop_server():  # every managed slot (8735, 8736, ...)
             return ("stopped the managed llama-server(s)",)
-        if llamacpp_server.stop_orphan(int(port)):
-            return (f"stopped an orphaned llama-server on port {port}",)
+        if llamacpp_server.server_running(int(port)):
+            return (f"a llama-server this ComfyUI did not start is still on port {port}; close it yourself",)
         return ("no llama-server was running",)
 
 

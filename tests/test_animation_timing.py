@@ -11,6 +11,7 @@ hold repeats that scene N times.  Scenes are dissimilar to each other, so
 the hybrid similarity metric splits them cleanly.
 """
 
+import ast
 import contextlib
 import io
 import os
@@ -65,7 +66,7 @@ def run(images, **overrides):
 def keyframes_from(report):
     line = [l for l in report.splitlines()
             if l.startswith("Final keyframe positions:")][0]
-    return eval(line.split(":", 1)[1].strip())
+    return ast.literal_eval(line.split(":", 1)[1].strip())
 
 
 def mask_rows(mask):

@@ -27,7 +27,6 @@ import os
 import re
 import shlex
 import shutil
-import signal
 import subprocess
 import tempfile
 import threading
@@ -414,27 +413,9 @@ def stop_server(port: Optional[int] = None) -> bool:
         return stopped
 
 
-def stop_orphan(port: int = DEFAULT_PORT) -> bool:
-    """
-    Stop a llama-server on `port` that this process did NOT spawn - the
-    leftover of a hard ComfyUI crash (atexit never ran). Matches only
-    the llama-server binary with this exact port on its command line.
-    """
-    try:
-        result = subprocess.run(
-            ["pgrep", "-f", rf"llama-server\b.*--port {port}\b"],
-            capture_output=True, text=True, timeout=5,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    stopped = False
-    for token in result.stdout.split():
-        try:
-            os.kill(int(token), signal.SIGTERM)
-            stopped = True
-        except (OSError, ValueError):
-            pass
-    return stopped
+def server_running(port: int = DEFAULT_PORT) -> bool:
+    """True when something answers llama-server's /health on this local port."""
+    return _health(f"http://127.0.0.1:{port}") != "down"
 
 
 atexit.register(stop_server)
@@ -566,7 +547,6 @@ def ensure_server(
                 stdout=log_file,
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
-                start_new_session=True,
             )
         except OSError as exc:
             log_file.close()

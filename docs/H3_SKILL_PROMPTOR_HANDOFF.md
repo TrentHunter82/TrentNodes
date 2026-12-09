@@ -113,8 +113,9 @@ Cowboy pipeline.
   spec equality — it rides per request via `chat_template_kwargs`, so
   flipping the widget never reloads the model). No idle daemon —
   `H3LocalLLMStop` frees the ~20 GiB when a video job needs it. `atexit`
-  stops it with ComfyUI; `stop_orphan()` reaps a server left by a hard
-  crash (matched by binary name + exact port).
+  stops it with ComfyUI. A server left by a hard crash is only reported
+  by `H3LocalLLMStop` (`server_running()`), never killed: the registry
+  scanner flags code that finds and kills processes it did not start.
 - **VRAM gate**: spawn refuses when free VRAM < model+mmproj file size
   + 4 GiB headroom, unless `free_vram_first` unloads ComfyUI models first.
 - **Locking**: `_lock` guards slot state only; the startup health poll
