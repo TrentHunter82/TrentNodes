@@ -424,6 +424,24 @@ function vhsSwap() {
         //            slot 1 = fps (FLOAT),
         //            slot 2 = audio (AUDIO, optional)
         // CV outputs: slot 0 = VIDEO
+        // Resolve a CreateVideo input to the node that survives Phase D.
+        // A GetVideoComponents origin is removed too, so trace through it
+        // to the VHS_LoadVideo that replaced its upstream LoadVideo.
+        const resolveSource = (conn, vhsSlot) => {
+            if (replacements.has(conn.originNodeId)) {
+                return [replacements.get(conn.originNodeId), vhsSlot];
+            }
+            if (gvcIds.has(conn.originNodeId)) {
+                const up = connMap.get(conn.originNodeId).inputs.find(
+                    (c) => c.slotIndex === 0
+                );
+                if (!up || !replacements.has(up.originNodeId)) return null;
+                return [replacements.get(up.originNodeId), vhsSlot];
+            }
+            const src = graph.getNodeById(conn.originNodeId);
+            return src ? [src, conn.originSlot] : null;
+        };
+
         for (const node of buckets.create) {
             const conns = connMap.get(node.id);
 
@@ -452,48 +470,26 @@ function vhsSwap() {
                 }
 
                 // Connect IMAGE source -> target images input
-                if (imgConn) {
-                    let imgSrc = replacements.has(
-                        imgConn.originNodeId
-                    )
-                        ? replacements.get(imgConn.originNodeId)
-                        : graph.getNodeById(imgConn.originNodeId);
-                    let imgSlot = replacements.has(
-                        imgConn.originNodeId
-                    )
-                        ? 0  // VHS_LoadVideo IMAGE = slot 0
-                        : imgConn.originSlot;
-                    if (imgSrc) {
-                        const tSlot = findInputSlotByName(
-                            finalTarget, "images"
-                        );
-                        imgSrc.connect(
-                            imgSlot,
-                            finalTarget,
-                            tSlot >= 0 ? tSlot : out.targetSlot
-                        );
-                    }
+                // VHS_LoadVideo IMAGE = slot 0
+                const img = imgConn && resolveSource(imgConn, 0);
+                if (img) {
+                    const tSlot = findInputSlotByName(
+                        finalTarget, "images"
+                    );
+                    img[0].connect(
+                        img[1],
+                        finalTarget,
+                        tSlot >= 0 ? tSlot : out.targetSlot
+                    );
                 }
 
                 // Connect AUDIO source -> target audio input
-                if (audioConn) {
-                    let audioSrc = replacements.has(
-                        audioConn.originNodeId
-                    )
-                        ? replacements.get(audioConn.originNodeId)
-                        : graph.getNodeById(
-                            audioConn.originNodeId
-                        );
-                    let audioSlot = replacements.has(
-                        audioConn.originNodeId
-                    )
-                        ? 2  // VHS_LoadVideo audio = slot 2
-                        : audioConn.originSlot;
-                    if (audioSrc) {
-                        connectToNamedInput(
-                            audioSrc, audioSlot, finalTarget, "audio"
-                        );
-                    }
+                // VHS_LoadVideo audio = slot 2
+                const audio = audioConn && resolveSource(audioConn, 2);
+                if (audio) {
+                    connectToNamedInput(
+                        audio[0], audio[1], finalTarget, "audio"
+                    );
                 }
 
                 // Transfer fps widget value if available
