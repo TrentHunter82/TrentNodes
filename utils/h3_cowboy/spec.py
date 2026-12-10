@@ -329,9 +329,8 @@ The atmospheric, sustained background music from <Audio 1> is reused as the cont
 
 
 # The four base cases, guide_base section 5, verbatim. Extracted
-# mechanically from the guide rather than transcribed - see
-# docs/H3_COWBOY_BASE_MODE_HANDOFF.md section 5 for the six-line script
-# that produces them, and tests/test_h3_cowboy_base.py for the shape lock.
+# mechanically from the guide rather than transcribed;
+# tests/test_h3_cowboy_base.py locks the shape.
 #
 # Each one is shipped whole, instruction line included, because the line
 # teaches where it sits and what separates it from the fields. The system

@@ -40,8 +40,7 @@ from .spec import (
 # render_instruction_line lives in spec.py, beside the four instruction
 # templates and the comment explaining their em dash and their bare tags.
 # It is re-exported here because it is part of base mode's public
-# surface: docs/H3_COWBOY_BASE_MODE_HANDOFF.md section 6 lists it under
-# this module, and both import paths are meant to work.
+# surface, and both import paths are meant to work.
 
 # guide_base states no word count for base mode anywhere - the 350-500
 # range is a ref-mode number (guide_ref 5.2). So base mode asks for

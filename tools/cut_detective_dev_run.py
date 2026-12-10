@@ -13,8 +13,8 @@ Usage (from the ComfyUI root):
     venv/bin/python custom_nodes/TrentNodes/tools/cut_detective_dev_run.py \
         --video input/clip.mp4 --detector all
 
-omnishotcut needs CUDA and the omnishotcut package; see the handoff at
-docs/CUT_DETECTIVE_HANDOFF.md. transnetv2 and classic always work.
+omnishotcut needs CUDA and the omnishotcut package.
+transnetv2 and classic always work.
 """
 
 import argparse

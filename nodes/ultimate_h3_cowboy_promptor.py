@@ -33,8 +33,6 @@ once. Its syntax is a small DSL, kind first:
     person  Aria Voss     @Picture 1  -- dark hair, charcoal utility jacket
     scene   the warehouse @Picture 2  -- corrugated steel, sodium toplight
     style                             -- 16mm grain, halation, teal shadows
-
-See docs/H3_COWBOY_HANDOFF.md.
 """
 
 import json
@@ -131,7 +129,7 @@ FPS_WARN_TOLERANCE = 0.5
 
 # Pass-through outputs, appended to the original five. The sampler's
 # reference sockets are ordinary IMAGE / AUDIO inputs one wire each, so
-# there is one output per slot - see docs/H3_REFERENCE_WIRING_HANDOFF.md.
+# there is one output per slot.
 PASSTHROUGH_TYPES = (
     tuple(["IMAGE"] * NUM_SUBJECT_SLOTS)
     + ("IMAGE", "AUDIO", "AUDIO", "INT", "INT", "INT", "STRING")

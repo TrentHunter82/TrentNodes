@@ -9,9 +9,7 @@ three-field one.
 
 The two packages coexist on purpose. utils/h3_prompt/ is frozen - the
 older node keeps working while this is built - and this package imports
-its subject-agnostic helpers rather than copying them. See
-docs/H3_COWBOY_HANDOFF.md for what is shared, what is deliberately not,
-and the two constraints that made a fork the right call.
+its subject-agnostic helpers rather than copying them.
 
 Light imports only: no torch, no provider SDKs, so a test can read the
 format without a GPU.

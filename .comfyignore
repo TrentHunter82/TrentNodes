@@ -1,1 +1,10 @@
 assets/demos/
+tests/
+tools/build_cc_wildcard_workflow.py
+tools/cut_detective_dev_run.py
+tools/gen_composition_wildcards.py
+tools/h3_cowboy_dev_run.py
+tools/h3_hermes_api_smoke.py
+tools/h3_prompt_dev_run.py
+tools/h3_skill_dev_run.py
+tools/render_node_cards.py

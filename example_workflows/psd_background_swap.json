@@ -47,7 +47,7 @@
         "Node name for S&R": "PSDLayerSplitter"
       },
       "widgets_values": [
-        "/mnt/c/Users/flipp/Downloads/00027fc4468205dfb453c0d5e5f252eb.psd",
+        "",
         "/tmp/psd_layers",
         "cropped",
         "pixel,type,shape,smartobject,group,fill",

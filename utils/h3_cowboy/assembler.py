@@ -30,9 +30,7 @@ enumerated inside it:
                   declares video editing (Phase 2)
     R5 EMPTY      no usable text at all
 
-Everything else is a warning, and warnings never trigger a retry. See
-docs/H3_COWBOY_HANDOFF.md for the list of things deliberately NOT
-validated, each with the guide line that forbids checking it.
+Everything else is a warning, and warnings never trigger a retry.
 
 The subject-agnostic machinery is imported from the older package rather
 than copied, so a fix lands once. Phase 4 moves those helpers to a shared
@@ -128,8 +126,7 @@ class CowboyContext:
     # forms. OFF by default, because bare is what MiniMax's own guide
     # writes in both the instruction line and Case 3's body. It exists
     # only so the two spellings can be A/B'd against real generations -
-    # nothing in the format can tell us which is better. See
-    # docs/H3_COWBOY_BASE_MODE_HANDOFF.md section 3.2.
+    # nothing in the format can tell us which is better.
     fl2va_normalize_picture_tags: bool = False
 
 

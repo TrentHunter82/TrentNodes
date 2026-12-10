@@ -14,13 +14,12 @@ Output: float32 `MASK` of shape `[frames,height,width]`, in original frame order
 
 ## Installation and model storage
 
-On this machine the installed configuration uses `/mnt/d/models/eneas` (`D:\models\eneas`) and reuses `/mnt/d/models/florence2/large`. Qwen weights go in `eneas/ollama`; the other weights go in `eneas/huggingface/hub`. Local settings are in `TrentNodes/.eneas/config.json`.
+The installer takes a model folder (default `ComfyUI/models/eneas`) and, optionally, an existing Florence-2 large folder. Qwen weights go in `<model folder>/ollama`; the other weights go in `<model folder>/huggingface/hub`. Local settings are in `TrentNodes/.eneas/config.json`.
 
-To reproduce the installation in WSL:
+From the ComfyUI folder:
 
 ```bash
-cd /home/trent/ComfyUI
-bash custom_nodes/TrentNodes/tools/install_eneas.sh /mnt/d/models/eneas /mnt/d/models/florence2/large
+bash custom_nodes/TrentNodes/tools/install_eneas.sh /path/to/models/eneas /path/to/models/florence2/large
 ```
 
 Requires `uv`, Git, curl, Linux x86-64, and an NVIDIA CUDA GPU. Omit the second argument to download Florence-2 automatically. The installer sets up Eneas in `.eneas/source/.venv` using its upstream lockfile and Ollama 0.33.3 in `.eneas/ollama`. No packages are installed into ComfyUI's Python environment. Models download on first use; interrupted Hugging Face downloads can resume. Setup never runs automatically during node import.

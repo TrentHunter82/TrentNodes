@@ -7,11 +7,9 @@ every frame count in the usable range. The whole point of this module is
 that the prompt and the sampler cannot disagree about a number, so a
 drifting copy defeats it silently.
 
-These functions are what the promptor's pass-through outputs will use;
-see docs/H3_REFERENCE_WIRING_HANDOFF.md. The node-level tests that used
-to live here went with the standalone node they covered - the behaviours
-they checked are listed in that document's section 6 and land again on
-the promptor.
+These functions are what the promptor's pass-through outputs will use.
+The node-level tests that used to live here went with the standalone node
+they covered; the behaviours they checked land again on the promptor.
 
     venv/bin/python custom_nodes/TrentNodes/tests/test_h3_wiring.py
 """

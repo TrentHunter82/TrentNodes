@@ -70,8 +70,6 @@ google-genai>=1.75.0
 # not a pip package: build a current CUDA llama.cpp (>= b10450 for the
 # qwen35 arch family) and either put llama-server on PATH, set
 # LLAMA_SERVER_BIN, or keep it at ~/llama.cpp/build/bin/llama-server.
-# A zero-sudo build recipe (CUDA toolchain from pip wheels) is in
-# docs/H3_SKILL_PROMPTOR_HANDOFF.md.
 
 # For Molmo3 Ground (Trent/VLM) - mask and points from a text prompt.
 # No pip dependency: the node talks to a Molmo3 vLLM server over HTTP.
