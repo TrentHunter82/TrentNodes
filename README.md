@@ -7,6 +7,22 @@ Professional video processing, scene detection, and utility nodes for ComfyUI.
 
 ---
 
+## Canvas Tools in action
+
+Keyboard and mouse tools for the ComfyUI canvas. Details for each tool are in [Canvas Tools](#canvas-tools-frontend-extensions).
+
+<table>
+<tr><td width="50%" valign="top"><b>Wire Tie</b><br><sub>Shift + right-drag across wires or nodes</sub><br><img src="assets/demos/wire_tie.gif" alt="Wire Tie demo"></td><td width="50%" valign="top"><b>Wire Tie: Pivots</b><br><sub>Left-click mid-drag to bend, Backspace to undo a pivot</sub><br><img src="assets/demos/wire_tie_pivots.gif" alt="Wire Tie: Pivots demo"></td></tr>
+<tr><td width="50%" valign="top"><b>Canvas Text</b><br><sub>T</sub><br><img src="assets/demos/canvas_text.gif" alt="Canvas Text demo"></td><td width="50%" valign="top"><b>Grid Paste</b><br><sub>Ctrl + Shift + ; (add Alt to keep inputs wired)</sub><br><img src="assets/demos/grid_paste.gif" alt="Grid Paste demo"></td></tr>
+<tr><td width="50%" valign="top"><b>Organize Group</b><br><sub>0, or Shift + Alt + O for compact</sub><br><img src="assets/demos/organize_group.gif" alt="Organize Group demo"></td><td width="50%" valign="top"><b>Noodle Wrangler</b><br><sub>Hover links and smart align, in the Trent Tools panel</sub><br><img src="assets/demos/noodle_wrangler.gif" alt="Noodle Wrangler demo"></td></tr>
+<tr><td width="50%" valign="top"><b>Trent Tools</b><br><sub>Shift + Alt + C</sub><br><img src="assets/demos/trent_tools.gif" alt="Trent Tools demo"></td><td width="50%" valign="top"><b>Create Subgraph with Settings</b><br><sub>Shift + J</sub><br><img src="assets/demos/settings_subgraph.gif" alt="Create Subgraph with Settings demo"></td></tr>
+<tr><td width="50%" valign="top"><b>VHS Swap</b><br><sub>Shift + V</sub><br><img src="assets/demos/vhs_swap.gif" alt="VHS Swap demo"></td><td width="50%" valign="top"><b>Reroute Roundup</b><br><sub>Shift + Alt + R</sub><br><img src="assets/demos/reroute_roundup.gif" alt="Reroute Roundup demo"></td></tr>
+<tr><td width="50%" valign="top"><b>First Frame Grab</b><br><sub>Shift + Alt + F</sub><br><img src="assets/demos/first_frame_grab.gif" alt="First Frame Grab demo"></td><td width="50%" valign="top"><b>Queue Selected Output Nodes</b><br><sub>Shift + Alt + Q</sub><br><img src="assets/demos/queue_selected.gif" alt="Queue Selected Output Nodes demo"></td></tr>
+<tr><td width="50%" valign="top"><b>Go To Executing Node</b><br><sub>E</sub><br><img src="assets/demos/go_to_executing.gif" alt="Go To Executing Node demo"></td></tr>
+</table>
+
+---
+
 ### NEW: Control Overlay Rodeo (control-map overlay player)
 
 > Play an image or frame batch with its control maps overlaid, right
@@ -747,17 +763,7 @@ Loads a LoRA (model-only) after receiving a VRAM-cleared signal. Applies LoRA we
 
 These are canvas-level tools that operate on the ComfyUI graph directly -- no Python backend nodes required. They register as commands with keybindings, menu entries, and selection toolbox buttons. Toolbox buttons show their command name as a tooltip; the labels come from `locales/en/commands.json`, which the server reads at startup.
 
-#### See them in action
-
-<table>
-<tr><td width="50%" valign="top"><b>Wire Tie</b><br><sub>Shift + right-drag across wires or nodes</sub><br><img src="assets/demos/wire_tie.gif" alt="Wire Tie demo"></td><td width="50%" valign="top"><b>Wire Tie: Pivots</b><br><sub>Left-click mid-drag to bend, Backspace to undo a pivot</sub><br><img src="assets/demos/wire_tie_pivots.gif" alt="Wire Tie: Pivots demo"></td></tr>
-<tr><td width="50%" valign="top"><b>Canvas Text</b><br><sub>T</sub><br><img src="assets/demos/canvas_text.gif" alt="Canvas Text demo"></td><td width="50%" valign="top"><b>Grid Paste</b><br><sub>Ctrl + Shift + ; (add Alt to keep inputs wired)</sub><br><img src="assets/demos/grid_paste.gif" alt="Grid Paste demo"></td></tr>
-<tr><td width="50%" valign="top"><b>Organize Group</b><br><sub>0, or Shift + Alt + O for compact</sub><br><img src="assets/demos/organize_group.gif" alt="Organize Group demo"></td><td width="50%" valign="top"><b>Noodle Wrangler</b><br><sub>Hover links and smart align, in the Trent Tools panel</sub><br><img src="assets/demos/noodle_wrangler.gif" alt="Noodle Wrangler demo"></td></tr>
-<tr><td width="50%" valign="top"><b>Trent Tools</b><br><sub>Shift + Alt + C</sub><br><img src="assets/demos/trent_tools.gif" alt="Trent Tools demo"></td><td width="50%" valign="top"><b>Create Subgraph with Settings</b><br><sub>Shift + J</sub><br><img src="assets/demos/settings_subgraph.gif" alt="Create Subgraph with Settings demo"></td></tr>
-<tr><td width="50%" valign="top"><b>VHS Swap</b><br><sub>Shift + V</sub><br><img src="assets/demos/vhs_swap.gif" alt="VHS Swap demo"></td><td width="50%" valign="top"><b>Reroute Roundup</b><br><sub>Shift + Alt + R</sub><br><img src="assets/demos/reroute_roundup.gif" alt="Reroute Roundup demo"></td></tr>
-<tr><td width="50%" valign="top"><b>First Frame Grab</b><br><sub>Shift + Alt + F</sub><br><img src="assets/demos/first_frame_grab.gif" alt="First Frame Grab demo"></td><td width="50%" valign="top"><b>Queue Selected Output Nodes</b><br><sub>Shift + Alt + Q</sub><br><img src="assets/demos/queue_selected.gif" alt="Queue Selected Output Nodes demo"></td></tr>
-<tr><td width="50%" valign="top"><b>Go To Executing Node</b><br><sub>E</sub><br><img src="assets/demos/go_to_executing.gif" alt="Go To Executing Node demo"></td></tr>
-</table>
+Demos of each tool are at the [top of this page](#canvas-tools-in-action).
 
 **Grid Paste**
 Duplicate any selection of nodes, groups, reroutes, or subgraphs into an automatically-arranged grid. Select your nodes, hit **Ctrl+Shift+;**, type how many copies you want, and they appear in a clean grid at your cursor position. The grid auto-calculates a roughly-square layout (e.g. 9 copies = 3x3) with 50px padding, sizes each cell to the bounding box of your selection, and preserves all internal connections between copied nodes. Widget values, node colors, group rectangles -- everything comes along for the ride.
