@@ -18,7 +18,10 @@ dependencies = [
     "timm>=1.0.0",
     "einops>=0.8.0",
     "requests>=2.28.0",
-    "vosk>=0.3.45",
+    # Floor at 0.3.44, not 0.3.45: vosk 0.3.45 ships no macOS wheel/sdist,
+    # so >=0.3.45 is unresolvable on macOS. 0.3.44 has a universal2 macOS
+    # wheel; Linux/Windows still resolve to the newest (0.3.45).
+    "vosk>=0.3.44",
     "transformers>=4.36.0",
     "fal-client>=0.4.0",
     "omegaconf>=2.3.0",
