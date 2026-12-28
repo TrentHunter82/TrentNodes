@@ -8,8 +8,8 @@ import { hiddenText, moveText, textBoxes } from "./canvas_text.js";
  * timeline: what sits to the right of the group slides left into the space it gave up.
  * Unfolding opens the group again and pushes those items back out of the way.
  *
- *   Shift + Left    fold the selected groups (or the group under the pointer)
- *   Shift + Right   unfold them
+ *   Shift + Alt + Left    fold the selected groups (or the group under the pointer)
+ *   Shift + Alt + Right   unfold them
  *   the arrow at the right end of a group's title bar toggles that group
  *
  * The contents stay in the graph, so a folded workflow still runs. They are collapsed,
@@ -666,7 +666,7 @@ app.registerExtension({
             name: "Show the fold arrow on group title bars",
             type: "boolean",
             defaultValue: true,
-            tooltip: "Click the arrow to fold a group to its title bar and pull the items on its right into the gap. Shift+Left and Shift+Right do the same for the selected groups.",
+            tooltip: "Click the arrow to fold a group to its title bar and pull the items on its right into the gap. Shift+Alt+Left and Shift+Alt+Right do the same for the selected groups.",
             onChange: (value) => {
                 arrows = value;
                 app.canvas?.setDirty(true, true);
@@ -684,9 +684,11 @@ app.registerExtension({
         return selectedItem instanceof LG().LGraphGroup ? ["TrentNodes.GroupFold.Toggle"] : [];
     },
 
+    // Shift + Arrow alone aligns the selected nodes in Easy-Use and Ctrl + Arrow nudges them in
+    // tinyterraNodes. Both listen on raw keydown, so the keybinding registry shows no conflict.
     keybindings: [
-        { commandId: "TrentNodes.GroupFold.Fold", combo: { key: "ArrowLeft", shift: true }, targetElementId: "graph-canvas" },
-        { commandId: "TrentNodes.GroupFold.Unfold", combo: { key: "ArrowRight", shift: true }, targetElementId: "graph-canvas" },
+        { commandId: "TrentNodes.GroupFold.Fold", combo: { key: "ArrowLeft", shift: true, alt: true }, targetElementId: "graph-canvas" },
+        { commandId: "TrentNodes.GroupFold.Unfold", combo: { key: "ArrowRight", shift: true, alt: true }, targetElementId: "graph-canvas" },
     ],
 
     menuCommands: [
