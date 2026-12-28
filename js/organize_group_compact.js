@@ -475,8 +475,9 @@ function organizeSelectedGroups() {
     if (!canvas) return;
 
     const graph = canvas.graph || app.graph;
+    // A folded group (group_fold.js) holds parked nodes; laying those out would wreck it.
     const groups = getSelectedGroups(canvas).filter((g) =>
-        graph._groups.includes(g) && !g.pinned && !groupNodes(g).some((n) => n.pinned));
+        graph._groups.includes(g) && !g.pinned && !g.flags.trent_fold && !groupNodes(g).some((n) => n.pinned));
     const nodes = groups.length
         ? [...new Set(groups.flatMap(groupNodes))].filter((n) => !n.pinned)
         : selectedNodes(canvas).filter((n) => !n.pinned);

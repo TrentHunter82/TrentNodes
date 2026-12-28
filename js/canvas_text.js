@@ -87,10 +87,13 @@ function graphId(graph) {
     return graph && graph !== root() ? graph.id : null;
 }
 
+// Ids of text inside a folded group (group_fold.js): out of sight and out of reach until it opens.
+export const hiddenText = new Set();
+
 // Items shown in the graph the canvas is currently displaying (root or a subgraph).
 function visibleItems() {
     const gid = graphId(app.canvas?.graph);
-    return allItems().filter((t) => (t.graph ?? null) === gid);
+    return allItems().filter((t) => (t.graph ?? null) === gid && !hiddenText.has(t.id));
 }
 
 function byId(id) {
@@ -256,10 +259,11 @@ function drawAll(canvas, ctx) {
     if (canvas !== app.canvas) return;
     const scale = canvas.ds?.scale || 1;
     followGroups(canvas.graph); // before bounds reset: it needs last frame's text boxes
-    state.bounds.clear();
+    // Text inside a folded group keeps its last box, so it has one the moment the group opens.
+    for (const id of [...state.bounds.keys()]) if (!hiddenText.has(id)) state.bounds.delete(id);
     for (const t of visibleItems()) drawItem(ctx, t, scale);
-    // Undo, a workflow switch or entering a subgraph can take selected text away.
-    const gone = [...state.selected].filter((id) => !state.bounds.has(id));
+    // Undo, a workflow switch, entering a subgraph or a fold can take selected text away.
+    const gone = [...state.selected].filter((id) => !state.bounds.has(id) || hiddenText.has(id));
     if (gone.length) {
         gone.forEach((id) => state.selected.delete(id));
         renderBar();
@@ -761,11 +765,21 @@ export function textBoxes() {
     });
 }
 
+// Text that moveText() placed since the last frame. followGroups() leaves it alone, so a
+// command that moves a group and the text inside it does not move the text twice.
+const placed = new Set();
+
 export function moveText(id, dx, dy) {
     const t = byId(id);
     if (!t) return;
     t.x += dx;
     t.y += dy;
+    const b = state.bounds.get(id);
+    if (b) {
+        b.x += dx;
+        b.y += dy;
+    }
+    placed.add(id);
     redraw();
 }
 
@@ -783,7 +797,8 @@ function textCentre(t) {
 }
 
 function followGroups(graph) {
-    const moved = new Set(); // nested groups move together: each text moves once
+    const moved = new Set(placed); // nested groups move together: each text moves once
+    placed.clear();
     for (const g of graph?.groups ?? []) {
         const now = [g.pos[0], g.pos[1], g.size[0], g.size[1]];
         const prev = groupPrev.get(g);

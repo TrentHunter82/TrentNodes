@@ -329,7 +329,8 @@ function organizeSelectedGroups() {
     const canvas = app.canvas;
     if (!canvas) return;
 
-    const groups = getSelectedGroups(canvas);
+    // A folded group (group_fold.js) holds parked nodes; laying those out would wreck it.
+    const groups = getSelectedGroups(canvas).filter((g) => !g.flags.trent_fold);
     if (groups.length === 0) {
         console.warn(
             "[OrganizeGroupGrid] No group selected. "
