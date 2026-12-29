@@ -41,6 +41,37 @@ cd TrentNodes
 pip install -r requirements.txt
 ```
 
+## File and Server Access
+
+ComfyUI has no login, so a path in a workflow can come from anyone who can
+reach the server. Nodes and routes that take a file or folder path only read
+and write inside the ComfyUI `input`, `output` and `temp` folders. A path
+outside them fails with an "outside the allowed folders" error.
+
+To use other folders, list them in the `TRENT_ALLOWED_PATHS` environment
+variable before ComfyUI starts. Separate the folders with `:` on Linux and
+macOS, and with `;` on Windows.
+
+```bash
+export TRENT_ALLOWED_PATHS="/data/footage:/home/me/projects"
+```
+
+```bat
+set TRENT_ALLOWED_PATHS=D:\footage;E:\projects
+```
+
+A symlink inside an allowed folder that points outside it is refused. Add the
+target folder to the list instead.
+
+Nodes that take a server address (Ask Local LLM, H3 Skill Promptor, H3 Audio
+Soundscaper, Molmo3 Ground) only contact this computer (`127.0.0.1`,
+`localhost`). To use a server on another machine, list its host name or IP
+address in `TRENT_ALLOWED_HOSTS`, separated by commas.
+
+```bash
+export TRENT_ALLOWED_HOSTS="192.168.1.20,llm-box"
+```
+
 ## Contents
 
 - [Trent/Video](#trentvideo) (18)

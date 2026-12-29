@@ -303,7 +303,7 @@ class VideoFolderBrowser {
                 this.status.textContent = `Valid folder - ${result.count} video(s) found`;
                 this.status.className = "browser-status valid";
             } else {
-                this.status.textContent = "Not a valid folder";
+                this.status.textContent = result.error || "Not a valid folder";
                 this.status.className = "browser-status invalid";
             }
         } catch (err) {

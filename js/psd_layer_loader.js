@@ -252,7 +252,7 @@ class FolderBrowser {
                     `Valid folder - ${result.count} file(s)`;
                 this.status.className = "browser-status valid";
             } else {
-                this.status.textContent = "Not a valid folder";
+                this.status.textContent = result.error || "Not a valid folder";
                 this.status.className = "browser-status invalid";
             }
         } catch {

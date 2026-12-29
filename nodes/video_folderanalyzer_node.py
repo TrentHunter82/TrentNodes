@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from datetime import datetime
 
+from ..utils import safe_paths
+
 class VideoFolderAnalyzer:
     """
     A ComfyUI node that analyzes all video files in a specified folder
@@ -47,11 +49,15 @@ class VideoFolderAnalyzer:
         """
         Main function to analyze all videos in the specified folder
         """
+        if folder_path:
+            folder_path = safe_paths.confine(folder_path, "folder_path")
         if not folder_path or not os.path.exists(folder_path):
             return ("Error: Invalid folder path provided", "{}")
         
         # Parse file extensions
         extensions = [f".{ext.strip().lower()}" for ext in file_extensions.split(",")]
+        for ext in extensions:
+            safe_paths.inside(folder_path, f"*{ext}", "file_extensions")
         
         # Collect all video files
         video_files = self.collect_video_files(folder_path, extensions, include_subfolders)
@@ -109,7 +115,7 @@ class VideoFolderAnalyzer:
         
         if include_subfolders:
             for ext in extensions:
-                video_files.extend(path.rglob(f"*{ext}"))
+                video_files.extend(safe_paths.keep_inside(path.rglob(f"*{ext}")))
         else:
             for ext in extensions:
                 video_files.extend(path.glob(f"*{ext}"))

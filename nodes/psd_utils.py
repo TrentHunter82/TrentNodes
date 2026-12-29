@@ -18,6 +18,8 @@ from psd_tools import PSDImage
 from psd_tools.api.layers import PixelLayer
 from psd_tools.constants import Compression
 
+from ..utils import safe_paths
+
 
 def tensor_to_pil_rgba(tensor: torch.Tensor) -> Image.Image:
     """
@@ -247,6 +249,7 @@ def composite_layer_range(
 
     if not folder_path:
         raise ValueError("folder_path is required")
+    folder_path = safe_paths.confine(folder_path, "folder_path")
     if not os.path.isdir(folder_path):
         raise FileNotFoundError(
             f"Folder not found: {folder_path}"
@@ -294,7 +297,7 @@ def composite_layer_range(
             continue
 
         filename = lyr["filename"]
-        layer_path = os.path.join(folder_path, filename)
+        layer_path = safe_paths.inside(folder_path, filename, "manifest filename")
         if not os.path.isfile(layer_path):
             print(
                 f"{log_prefix} Missing file, "

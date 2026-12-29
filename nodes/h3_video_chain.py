@@ -31,6 +31,7 @@ from comfy_extras.nodes_minimax_h3 import MiniMaxH3ReferenceToVideo
 
 from .h3_chain_batch import H3ChainStep
 from .h3_keystone_graft import MiniMaxH3KeystoneGraft
+from ..utils import safe_paths
 from ..utils.for_next_time import sanitize_slot
 
 FPS = 24
@@ -864,7 +865,7 @@ class H3EncodeLongVideo:
         }
 
     def encode(self, video_path, vae, clips_per_part):
-        video_path = video_path.strip().strip('"')
+        video_path = safe_paths.confine(video_path.strip().strip('"'), "video_path")
         probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,sample_rate,channels",
                                 "-of", "json", video_path], capture_output=True, text=True, check=True)
         streams = json.loads(probe.stdout)["streams"]

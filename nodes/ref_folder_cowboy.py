@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 import torch
 
+from ..utils import safe_paths
 from .image_folder_cowboy import natural_sort_key
 
 VALID_IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp'}
@@ -89,7 +90,9 @@ class RefFolderCowboy:
         filename_key: str,
     ) -> str:
         if filename_key:
-            return os.path.join(directory, filename_key)
+            directory = os.path.join(directory, filename_key)
+        if directory:
+            directory = safe_paths.confine(directory, "directory")
         return directory
 
     @classmethod

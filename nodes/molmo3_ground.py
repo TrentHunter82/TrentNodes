@@ -15,6 +15,8 @@ import numpy as np
 import torch
 from PIL import Image
 
+from ..utils import safe_urls
+
 try:  # ComfyUI runtime; absent in unit tests
     import comfy.model_management as mm
     import comfy.utils as comfy_utils
@@ -227,6 +229,7 @@ class TrentMolmo3Ground:
             raise ValueError("The prompt is empty. Tell Molmo3 what to find.")
         if not server_url.strip():
             raise ValueError("The server_url is empty.")
+        server_url = safe_urls.confine_url(server_url.strip(), "server_url")
         if images.dim() == 3:
             images = images.unsqueeze(0)
         text = TASKS[task].format(prompt=prompt)

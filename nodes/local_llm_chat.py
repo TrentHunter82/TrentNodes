@@ -13,7 +13,7 @@ it with zero reload - and vice versa.
 import json
 import os
 
-from ..utils import llamacpp_server
+from ..utils import llamacpp_server, safe_urls
 from ..utils.h3_prompt import imaging
 from ..utils.h3_skill.client import (
     BUDGET_MESSAGE,
@@ -321,7 +321,7 @@ class LocalLLMChat:
 
         # ---- server ----------------------------------------------------
         if base_url.strip():
-            handle = llamacpp_server.attach(base_url.strip())
+            handle = llamacpp_server.attach(safe_urls.confine_url(base_url.strip(), "base_url"))
             model_name = handle.alias or "default"
             info.append(f"server: attached {handle.base_url} ({model_name})")
             if image_pairs and handle.vision is False:

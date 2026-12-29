@@ -19,6 +19,8 @@ import torch
 import torch.nn.functional as F
 from PIL import Image, ImageOps
 
+from ..utils import safe_paths
+
 
 def natural_sort_key(path: str) -> List:
     """
@@ -166,6 +168,8 @@ class ImageFolderCowboy:
         Returns:
             List of unique file paths
         """
+        if directory:
+            directory = safe_paths.confine(directory, "directory")
         if not directory or not os.path.isdir(directory):
             raise FileNotFoundError(f"Directory not found: {directory}")
 
@@ -177,8 +181,8 @@ class ImageFolderCowboy:
         # Collect files from all patterns
         found_files = set()
         for pattern in pattern_list:
-            full_pattern = os.path.join(directory, pattern)
-            matches = glob.glob(full_pattern, recursive=True)
+            full_pattern = safe_paths.inside(directory, pattern, "patterns")
+            matches = safe_paths.keep_inside(glob.glob(full_pattern, recursive=True))
             for match in matches:
                 ext = os.path.splitext(match)[1].lower()
                 if ext in VALID_EXTENSIONS and os.path.isfile(match):

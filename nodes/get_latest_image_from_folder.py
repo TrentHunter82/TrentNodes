@@ -16,6 +16,8 @@ import torch
 import numpy as np
 from PIL import Image, ImageOps
 
+from ..utils import safe_paths
+
 
 class GetLatestImageFromFolder:
     """
@@ -151,6 +153,7 @@ class GetLatestImageFromFolder:
             raise ValueError(
                 "folder_path is required"
             )
+        folder_path = safe_paths.confine(folder_path, "folder_path")
 
         # Create the folder if it doesn't exist so
         # first-run auto-queue works without manual

@@ -23,6 +23,7 @@ from PIL import Image
 
 from psd_tools import PSDImage
 
+from ..utils import safe_paths
 from .psd_utils import (
     replace_psd_layer_pixels,
     tensor_to_pil_rgba,
@@ -151,6 +152,7 @@ class PSDLayerSaveAsPSD:
 
         if not original_psd_path:
             raise ValueError("original_psd_path is required")
+        original_psd_path = safe_paths.confine(original_psd_path, "original_psd_path")
         if not os.path.isfile(original_psd_path):
             raise FileNotFoundError(
                 f"PSD not found: {original_psd_path}"
@@ -159,6 +161,7 @@ class PSDLayerSaveAsPSD:
             raise ValueError("target_layer_name is required")
         if not output_psd_path:
             raise ValueError("output_psd_path is required")
+        output_psd_path = safe_paths.confine(output_psd_path, "output_psd_path")
 
         # Make sure the destination directory exists.
         out_dir = os.path.dirname(

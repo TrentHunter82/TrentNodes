@@ -14,6 +14,7 @@ import glob
 import os
 from typing import Any, Dict, List, Tuple
 
+from ..utils import safe_paths
 from .image_folder_cowboy import natural_sort_key
 
 
@@ -109,6 +110,8 @@ class TextFileCowboy:
         Returns:
             Natural-sorted list of file paths
         """
+        if directory:
+            directory = safe_paths.confine(directory, "directory")
         if not directory or not os.path.isdir(directory):
             raise FileNotFoundError(
                 f"Directory not found: {directory}"
@@ -157,8 +160,9 @@ class TextFileCowboy:
             ext = '.' + ext
 
         if filename_key:
-            path = os.path.join(
-                directory, f"{filename_key}{ext}"
+            path = safe_paths.confine(
+                os.path.join(directory, f"{filename_key}{ext}"),
+                "filename_key",
             )
             if not os.path.isfile(path):
                 raise FileNotFoundError(

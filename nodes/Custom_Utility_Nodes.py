@@ -18,6 +18,8 @@ import os
 import json
 import hashlib
 
+from ..utils import safe_paths
+
 MANIFEST = {
     "name": "Custom Utility Nodes",
     "version": (1, 0, 1),
@@ -167,6 +169,7 @@ class CUN_TextFileLineLoader:
         if mode != 'index':
             return float("NaN")
         try:
+            file_path = safe_paths.confine(file_path, "file_path")
             m = hashlib.sha256()
             if os.path.exists(file_path):
                 with open(file_path, 'rb') as f:
@@ -183,6 +186,8 @@ class CUN_TextFileLineLoader:
     DESCRIPTION = "Loads one line from a text file, either stepping to the next line on each run or by index. Use it to feed a list of prompts through queued runs."
 
     def load_file_line(self, file_path='', label='TextBatch', mode='automatic', index=0):
+        if file_path:
+            file_path = safe_paths.confine(file_path, "file_path")
         if not file_path or not os.path.exists(file_path):
             CUN_cstr.print(f"File not found at path: {file_path}", "error")
             return ('', 0)

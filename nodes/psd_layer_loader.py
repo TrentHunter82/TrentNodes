@@ -19,6 +19,8 @@ import numpy as np
 import torch
 from PIL import Image, ImageOps
 
+from ..utils import safe_paths
+
 
 # Matches filenames produced by PSDLayerSplitter
 LAYER_RE = re.compile(
@@ -159,6 +161,7 @@ class PSDLayerLoader:
 
         if not folder_path:
             raise ValueError("folder_path is required")
+        folder_path = safe_paths.confine(folder_path, "folder_path")
         if not os.path.isdir(folder_path):
             raise FileNotFoundError(
                 f"Folder not found: {folder_path}"

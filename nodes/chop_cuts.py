@@ -21,8 +21,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+import folder_paths
 from comfy.utils import ProgressBar, common_upscale
 
+from ..utils import safe_paths
 from ..utils.image_ops import to_grayscale, get_sobel_kernels
 
 
@@ -56,7 +58,7 @@ Features:
         return {
             "required": {
                 "images": ("IMAGE", {"tooltip": "Video frames to scan for cuts and split into scenes."}),
-                "output_folder": ("STRING", {"default": "./output/chop_cuts", "tooltip": "Folder for the scene MP4 files. Relative paths resolve from the ComfyUI working directory; the folder is created if missing."}),
+                "output_folder": ("STRING", {"default": "./output/chop_cuts", "tooltip": "Folder for the scene MP4 files. Relative paths resolve from the ComfyUI folder; the folder is created if missing."}),
                 "base_filename": ("STRING", {"default": "scene", "tooltip": "Filename prefix for each scene, saved as <prefix>_001.mp4, <prefix>_002.mp4, and so on."}),
                 "fps": ("INT", {"default": 24, "min": 1, "max": 120, "step": 1, "tooltip": "Frame rate of the exported videos and of the timestamps in the report."}),
                 "threshold": ("FLOAT", {
@@ -106,7 +108,9 @@ Features:
         )
 
         # Setup output directory
-        output_folder = os.path.abspath(output_folder)
+        output_folder = safe_paths.confine(
+            os.path.join(folder_paths.base_path, output_folder), "output_folder"
+        )
         os.makedirs(output_folder, exist_ok=True)
 
         # Get frame dimensions
@@ -459,7 +463,7 @@ Features:
             """Export a single scene to MP4."""
             # Clean sequential filename - no UUID!
             filename = f"{base_filename}_{idx + 1:03d}.mp4"
-            filepath = os.path.join(output_folder, filename)
+            filepath = safe_paths.inside(output_folder, filename, "base_filename")
 
             try:
                 cmd = [

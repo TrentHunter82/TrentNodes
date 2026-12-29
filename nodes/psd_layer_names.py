@@ -13,6 +13,8 @@ from typing import Any, Dict, List, Tuple
 from psd_tools import PSDImage
 from psd_tools.api.layers import Group
 
+from ..utils import safe_paths
+
 
 def layer_kind_string(layer) -> str:
     """Short kind string matching PSDLayerSplitter."""
@@ -145,6 +147,7 @@ class PSDLayerNames:
 
         if not psd_path:
             raise ValueError("psd_path is required")
+        psd_path = safe_paths.confine(psd_path, "psd_path")
         if not os.path.isfile(psd_path):
             raise FileNotFoundError(
                 f"PSD not found: {psd_path}"

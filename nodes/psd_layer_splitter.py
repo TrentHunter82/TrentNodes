@@ -31,6 +31,8 @@ from psd_tools.api.layers import (
     TypeLayer,
 )
 
+from ..utils import safe_paths
+
 
 def sanitize_name(name: str) -> str:
     """
@@ -310,12 +312,14 @@ class PSDLayerSplitter:
 
         if not psd_path:
             raise ValueError("psd_path is required")
+        psd_path = safe_paths.confine(psd_path, "psd_path")
         if not os.path.isfile(psd_path):
             raise FileNotFoundError(
                 f"PSD file not found: {psd_path}"
             )
         if not output_dir:
             raise ValueError("output_dir is required")
+        output_dir = safe_paths.confine(output_dir, "output_dir")
 
         os.makedirs(output_dir, exist_ok=True)
 

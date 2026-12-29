@@ -2,6 +2,8 @@ import os
 import shutil
 from pathlib import Path
 
+from ..utils import safe_paths
+
 class SmartFileTransferNode:
     """
     A ComfyUI node that copies or moves files with intelligent name collision handling.
@@ -117,7 +119,7 @@ class SmartFileTransferNode:
         """
         try:
             # Validate source file
-            source = Path(source_path.strip())
+            source = Path(safe_paths.confine(source_path, "source_path"))
             
             if not source.exists():
                 return (f"Error: Source file '{source}' does not exist.", "", False)
@@ -126,7 +128,7 @@ class SmartFileTransferNode:
                 return (f"Error: '{source}' is not a file.", "", False)
             
             # Determine destination
-            dest = Path(destination_path.strip())
+            dest = Path(safe_paths.confine(destination_path, "destination_path"))
             
             # Handle custom filename
             if custom_filename.strip():
@@ -144,6 +146,7 @@ class SmartFileTransferNode:
             else:
                 # Destination includes filename
                 final_dest = dest
+            final_dest = Path(safe_paths.confine(str(final_dest), "destination_path"))
             
             # Create destination directory if needed
             if create_directories:
@@ -230,6 +233,7 @@ class FileCollisionTestNode:
             # Add .txt extension if none provided
             if not file_path.suffix:
                 file_path = file_path.with_suffix('.txt')
+            file_path = Path(safe_paths.confine(str(file_path), "file_path"))
             
             # Create parent directories if needed
             file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -280,7 +284,7 @@ class FileListNode:
         List all files in a directory
         """
         try:
-            dir_path = Path(directory_path.strip())
+            dir_path = Path(safe_paths.confine(directory_path, "directory_path"))
             
             if not dir_path.exists():
                 return (f"Directory '{dir_path}' does not exist.",)

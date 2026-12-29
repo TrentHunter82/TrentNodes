@@ -6,6 +6,8 @@
 import json
 import os
 
+from ..utils import safe_paths
+
 class JSONParamsExtractorNode:
     def __init__(self):
         pass
@@ -32,6 +34,8 @@ class JSONParamsExtractorNode:
         json_data = None
 
         # Prioritize loading from file if path is provided and valid
+        if json_file_path:
+            json_file_path = safe_paths.confine(json_file_path, "json_file_path")
         if json_file_path and os.path.isfile(json_file_path):
             try:
                 with open(json_file_path, 'r', encoding='utf-8') as f:

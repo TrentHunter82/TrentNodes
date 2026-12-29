@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 import torch
 
+from ..utils import safe_paths
 from .image_folder_cowboy import natural_sort_key, get_sort_key
 
 
@@ -177,6 +178,8 @@ class VideoFolderCowboy:
         Returns:
             List of unique file paths
         """
+        if directory:
+            directory = safe_paths.confine(directory, "directory")
         if not directory or not os.path.isdir(directory):
             raise FileNotFoundError(
                 f"Directory not found: {directory}"
@@ -190,8 +193,8 @@ class VideoFolderCowboy:
 
         found_files = set()
         for pattern in pattern_list:
-            full_pattern = os.path.join(directory, pattern)
-            matches = glob.glob(full_pattern, recursive=True)
+            full_pattern = safe_paths.inside(directory, pattern, "patterns")
+            matches = safe_paths.keep_inside(glob.glob(full_pattern, recursive=True))
             for match in matches:
                 ext = os.path.splitext(match)[1].lower()
                 if (

@@ -18,7 +18,7 @@ stays resident - the manager is per-port.
 
 import os
 
-from ..utils import llamacpp_server
+from ..utils import llamacpp_server, safe_urls
 from ..utils.h3_skill.audio_io import audio_to_wav_b64
 from ..utils.h3_skill.audio_prompts import (
     DESIGN_SYSTEM_PROMPT,
@@ -227,7 +227,7 @@ class H3AudioSoundscaper:
                           + (" (truncated)" if truncated else ""))
 
         if base_url.strip():
-            handle = llamacpp_server.attach(base_url.strip())
+            handle = llamacpp_server.attach(safe_urls.confine_url(base_url.strip(), "base_url"))
             model_name = handle.alias or "default"
             if not design_mode and handle.vision is False:
                 raise RuntimeError(

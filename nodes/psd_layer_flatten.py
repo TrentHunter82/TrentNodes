@@ -14,6 +14,7 @@ import numpy as np
 import torch
 from PIL import Image, ImageOps
 
+from ..utils import safe_paths
 from .psd_utils import parse_background_color
 
 
@@ -131,6 +132,7 @@ class PSDLayerFlatten:
 
         if not folder_path:
             raise ValueError("folder_path is required")
+        folder_path = safe_paths.confine(folder_path, "folder_path")
         if not os.path.isdir(folder_path):
             raise FileNotFoundError(
                 f"Folder not found: {folder_path}"
@@ -182,7 +184,7 @@ class PSDLayerFlatten:
                 continue
 
             filename = lyr["filename"]
-            layer_path = os.path.join(folder_path, filename)
+            layer_path = safe_paths.inside(folder_path, filename, "manifest filename")
             if not os.path.isfile(layer_path):
                 print(
                     f"[PSDLayerFlatten] Missing file, "

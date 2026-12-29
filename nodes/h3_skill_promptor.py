@@ -11,7 +11,7 @@ take ComfyUI down.
 
 import os
 
-from ..utils import llamacpp_server
+from ..utils import llamacpp_server, safe_urls
 from ..utils.any_type import any_typ
 from ..utils.h3_prompt import imaging
 from ..utils.h3_prompt.keyframes import frame_label, select_keyframes
@@ -399,7 +399,7 @@ class H3SkillPromptor:
 
         # ---- server ----------------------------------------------------
         if base_url.strip():
-            handle = llamacpp_server.attach(base_url.strip())
+            handle = llamacpp_server.attach(safe_urls.confine_url(base_url.strip(), "base_url"))
             model_name = handle.alias or "default"
             report.append(
                 f"server: attached {handle.base_url} ({model_name})"

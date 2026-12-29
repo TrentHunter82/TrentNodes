@@ -1,17 +1,25 @@
 """Tests for Molmo3 Ground with a mocked server; no GPU and no network."""
-import importlib.util
+import importlib
 import json
 from pathlib import Path
+import sys
+import types
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-path = Path(__file__).resolve().parents[1] / 'nodes/molmo3_ground.py'
-spec = importlib.util.spec_from_file_location('molmo3_ground_test', path)
-node = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(node)
+PKG = Path(__file__).resolve().parents[1]
+if "TrentNodes" not in sys.modules:
+    pkg = types.ModuleType("TrentNodes")
+    pkg.__path__ = [str(PKG)]
+    sys.modules["TrentNodes"] = pkg
+    for sub in ("nodes", "utils"):
+        m = types.ModuleType(f"TrentNodes.{sub}")
+        m.__path__ = [str(PKG / sub)]
+        sys.modules[f"TrentNodes.{sub}"] = m
+node = importlib.import_module("TrentNodes.nodes.molmo3_ground")
 
 
 def uncompressed_rle(mask):

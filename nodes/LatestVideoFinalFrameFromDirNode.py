@@ -6,6 +6,8 @@ import torch
 import numpy as np
 from PIL import Image
 
+from ..utils import safe_paths
+
 class LatestVideoFinalFrameNode:
     """
     A ComfyUI node that finds the latest video file in a directory 
@@ -95,6 +97,7 @@ class LatestVideoFinalFrameNode:
         Helper method to find all video files in the directory.
         This separates the file-finding logic for better organization.
         """
+        directory_path = safe_paths.confine(directory_path, "directory_path")
         if not os.path.exists(directory_path):
             raise FileNotFoundError(
                 f"Directory does not exist: {directory_path}"
@@ -113,11 +116,11 @@ class LatestVideoFinalFrameNode:
         for ext in extensions:
             if recursive_search:
                 # Use ** for recursive search (Python 3.5+)
-                pattern = os.path.join(directory_path, f"**/*.{ext}")
-                video_files.extend(glob.glob(pattern, recursive=True))
+                pattern = safe_paths.inside(directory_path, f"**/*.{ext}", "video_extensions")
+                video_files.extend(safe_paths.keep_inside(glob.glob(pattern, recursive=True)))
             else:
                 # Search only in the specified directory
-                pattern = os.path.join(directory_path, f"*.{ext}")
+                pattern = safe_paths.inside(directory_path, f"*.{ext}", "video_extensions")
                 video_files.extend(glob.glob(pattern))
         
         return video_files

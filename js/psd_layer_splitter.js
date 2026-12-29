@@ -235,8 +235,12 @@ class PathBrowser {
             const resp = await api.fetchApi("/trent/browse?" + params);
             this.items = await resp.json();
             this.renderList();
-            this.status.textContent = "";
-            this.status.className = "browser-status";
+            const refused = resp.status === 403;
+            this.status.textContent = refused
+                ? "Outside the allowed folders (see TRENT_ALLOWED_PATHS)"
+                : "";
+            this.status.className =
+                "browser-status" + (refused ? " invalid" : "");
         } catch (err) {
             this.items = [];
             this.renderList();

@@ -26,6 +26,9 @@ from psd_tools.api.layers import (
 )
 from psd_tools.constants import BlendMode, Compression
 
+import folder_paths
+
+from ..utils import safe_paths
 from .psd_utils import (
     parse_background_color,
     replace_layer_in_parent,
@@ -440,6 +443,7 @@ class PSDLayerCompositor:
 
         if not folder_path:
             raise ValueError("folder_path is required")
+        folder_path = safe_paths.confine(folder_path, "folder_path")
         if not os.path.isdir(folder_path):
             raise FileNotFoundError(
                 f"Folder not found: {folder_path}"
@@ -644,8 +648,8 @@ class PSDLayerCompositor:
                     lyr.get("original_name", "") or filename
                 )
             else:
-                layer_path = os.path.join(
-                    folder_path, filename
+                layer_path = safe_paths.inside(
+                    folder_path, filename, "manifest filename"
                 )
                 if not os.path.isfile(layer_path):
                     print(
@@ -1709,6 +1713,7 @@ class PSDLayerCompositor:
             return path
 
         if os.path.isabs(path):
+            safe_paths.confine(path, "output_psd_path")
             # Directory-style absolute path - autonumber
             # inside it.
             if (
@@ -1735,12 +1740,6 @@ class PSDLayerCompositor:
             path = path[: -len(".psd")]
         if not path:
             path = "PSDComp"
-
-        try:
-            import folder_paths
-        except ImportError:
-            # Outside ComfyUI - fall back to CWD relative.
-            return os.path.abspath(path + ".psd")
 
         output_dir = folder_paths.get_output_directory()
         full_folder, fname, counter, _, _ = (
@@ -1887,6 +1886,7 @@ class PSDLayerCompositor:
                 "Manifest has no source_psd - cannot save "
                 "modified PSD"
             )
+        source_psd_path = safe_paths.confine(source_psd_path, "source_psd")
         if not os.path.isfile(source_psd_path):
             raise FileNotFoundError(
                 f"Original PSD not found at "

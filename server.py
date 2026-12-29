@@ -11,54 +11,9 @@ import shutil
 
 import server
 
+from .utils import safe_paths
+
 web = server.web
-
-
-def is_safe_path(path: str) -> bool:
-    """
-    Check if a path is safe to access.
-
-    Prevents directory traversal attacks and access to sensitive directories.
-
-    Args:
-        path: Absolute path to check
-
-    Returns:
-        True if path is safe to access
-    """
-    # Normalize the path to resolve .. and symlinks
-    try:
-        real_path = os.path.realpath(path)
-    except (OSError, ValueError):
-        return False
-
-    # Block access to sensitive system directories
-    sensitive_dirs = [
-        '/etc',
-        '/root',
-        '/var',
-        '/usr',
-        '/bin',
-        '/sbin',
-        '/boot',
-        '/proc',
-        '/sys',
-        '/dev',
-    ]
-
-    # Windows sensitive paths
-    if os.name == 'nt':
-        sensitive_dirs = [
-            'C:\\Windows',
-            'C:\\Program Files',
-            'C:\\Program Files (x86)',
-        ]
-
-    for sensitive in sensitive_dirs:
-        if real_path.startswith(sensitive):
-            return False
-
-    return True
 
 
 def strip_path(path: str) -> str:
@@ -100,34 +55,17 @@ async def browse_folder(request):
     # Clean and resolve path
     path = strip_path(query["path"])
 
-    # Handle empty path - return common starting points
+    # Empty path: the folders that browsing may start from.
     if not path:
-        items = []
-        # Add home directory
-        home = os.path.expanduser("~")
-        if os.path.isdir(home):
-            items.append(home + os.sep)
-        # On Windows, add drives
-        if os.name == 'nt':
-            import string
-            for drive in string.ascii_uppercase:
-                drive_path = f"{drive}:\\"
-                if os.path.exists(drive_path):
-                    items.append(drive_path)
-        else:
-            # On Unix, add root and common paths
-            items.append("/")
-            for common in ["/home/", "/mnt/", "/media/"]:
-                if os.path.isdir(common.rstrip("/")):
-                    items.append(common)
-        return web.json_response(items)
+        return web.json_response([
+            root + os.sep for root in safe_paths.allowed_roots()
+            if os.path.isdir(root)
+        ])
 
-    # Normalize path
-    path = os.path.abspath(os.path.expanduser(path))
-
-    # Security check
-    if not is_safe_path(path):
-        return web.json_response([])
+    try:
+        path = safe_paths.confine(path)
+    except (ValueError, PermissionError):
+        return web.json_response([], status=403)
 
     if not os.path.exists(path):
         return web.json_response([])
@@ -193,11 +131,17 @@ async def validate_path(request):
     if "path" not in query:
         return web.json_response({"valid": False, "type": None, "count": 0})
 
-    path = strip_path(query["path"])
-    path = os.path.abspath(os.path.expanduser(path))
-
-    if not is_safe_path(path):
-        return web.json_response({"valid": False, "type": None, "count": 0})
+    try:
+        path = safe_paths.confine(strip_path(query["path"]))
+    except (ValueError, PermissionError):
+        return web.json_response(
+            {
+                "valid": False, "type": None, "count": 0,
+                "error": "Outside the allowed folders "
+                         f"(see {safe_paths.PATHS_ENV})",
+            },
+            status=403,
+        )
 
     if not os.path.exists(path):
         return web.json_response({"valid": False, "type": None, "count": 0})
@@ -301,19 +245,30 @@ async def extract_first_frame(request):
     video = strip_path(video)
 
     # Resolve like VHS does: direct path first (Path nodes), then the
-    # annotated-filename form used by the upload nodes.
+    # annotated-filename form used by the upload nodes. Confinement comes
+    # before the existence test, so the answer for a path outside the
+    # allowed folders does not show whether that file exists.
+    candidates = [os.path.expanduser(video)]
+    try:
+        candidates.append(folder_paths.get_annotated_filepath(video))
+    except Exception:  # noqa: BLE001 - any resolve failure means "not found"
+        pass
     path = None
-    expanded = os.path.expanduser(video)
-    if os.path.isfile(expanded):
-        path = os.path.abspath(expanded)
-    else:
+    refused = None
+    inside = False
+    for candidate in candidates:
         try:
-            candidate = folder_paths.get_annotated_filepath(video)
-        except Exception:  # noqa: BLE001 - any resolve failure means "not found"
-            candidate = None
-        if candidate and os.path.isfile(candidate):
+            candidate = safe_paths.confine(candidate, "video")
+        except (ValueError, PermissionError) as err:
+            refused = err
+            continue
+        inside = True
+        if os.path.isfile(candidate):
             path = candidate
-    if path is None or not is_safe_path(path):
+            break
+    if not inside:
+        return web.json_response({"ok": False, "error": str(refused)}, status=403)
+    if path is None:
         return web.json_response(
             {"ok": False, "error": f"video not found: {video}"}, status=404
         )

@@ -12,6 +12,8 @@ import os
 import re
 from typing import Any, Dict, List, Tuple
 
+from ..utils import safe_paths
+
 
 def _score_layer(
     lyr: Dict[str, Any],
@@ -210,6 +212,8 @@ class PSDBackgroundDetect:
         except (TypeError, ValueError):
             score_threshold = 2.5
 
+        if folder_path:
+            folder_path = safe_paths.confine(folder_path, "folder_path")
         if not folder_path or not os.path.isdir(folder_path):
             return (
                 -1, -1, 0.0,
