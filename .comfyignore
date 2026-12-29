@@ -1,4 +1,8 @@
+.github/
+.vs/
+add_colors.sh
 assets/demos/
+reorganize_nodes.sh
 tests/
 tools/build_cc_wildcard_workflow.py
 tools/cut_detective_dev_run.py
