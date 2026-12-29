@@ -61,14 +61,13 @@ pip install -r requirements.txt
 - [Trent/Flow](#trentflow) (2)
 - [Trent/Optimization](#trentoptimization) (1)
 - [Trent/Segmentation](#trentsegmentation) (1)
-- [Trent/Midjourney](#trentmidjourney) (4)
 - [Trent/API](#trentapi) (1)
 - [Trent/Testing](#trenttesting) (1)
 - [Canvas Tools](#canvas-tools-frontend-extensions)
 
 ## Nodes
 
-161 nodes, all under the `Trent/` category. Each clip shows the node in a small workflow.
+157 nodes, all under the `Trent/` category. Each clip shows the node in a small workflow.
 
 ### Trent/Video
 
@@ -2748,59 +2747,6 @@ Track one object using text or points, or mask all objects in a category. White 
 </tr>
 </table>
 
-### Trent/Midjourney
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**Midjourney Action**
-
-Runs one Midjourney upscale or variation on an earlier Imagine result.
-
-<img src="https://raw.githubusercontent.com/TrentHunter82/TrentNodes/media/nodes/MidjourneyAction.gif" alt="Midjourney Action clip">
-
-<sub>This clip shows the wiring only. The node was not run.</sub>
-
-</td>
-<td width="50%" valign="top">
-
-**Midjourney Batch Actions**
-
-Runs all four Midjourney upscales or variations in parallel.
-
-<img src="https://raw.githubusercontent.com/TrentHunter82/TrentNodes/media/nodes/MidjourneyBatchActions.gif" alt="Midjourney Batch Actions clip">
-
-<sub>This clip shows the wiring only. The node was not run.</sub>
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-**Midjourney Blend**
-
-Blends two images with Midjourney.
-
-<img src="https://raw.githubusercontent.com/TrentHunter82/TrentNodes/media/nodes/MidjourneyBlend.gif" alt="Midjourney Blend clip">
-
-<sub>This clip shows the wiring only. The node was not run.</sub>
-
-</td>
-<td width="50%" valign="top">
-
-**Midjourney Imagine**
-
-Sends a prompt to a Midjourney API and returns the 2x2 grid.
-
-<img src="https://raw.githubusercontent.com/TrentHunter82/TrentNodes/media/nodes/MidjourneyImagine.gif" alt="Midjourney Imagine clip">
-
-<sub>This clip shows the wiring only. The node was not run.</sub>
-
-</td>
-</tr>
-</table>
-
 ### Trent/API
 
 <table>
@@ -2963,7 +2909,7 @@ Folds a group down to its title bar and closes the gap, like a ripple delete on 
 
 **Features**
 
-✅ **161 nodes** for video, image, audio, API, VLM, flow control, and lip sync workflows
+✅ **157 nodes** for video, image, audio, API, VLM, flow control, and lip sync workflows
 ✅ **Canvas tools** - Grid Paste, VHS Swap, Wire VHS Combine, Organize Group as Grid, Organize Group Compact, and Create Subgraph with Settings
 ✅ **Organized categories** - all nodes under `Trent/` namespace
 ✅ **Auto-discovery** - drop nodes in `nodes/` folder and restart

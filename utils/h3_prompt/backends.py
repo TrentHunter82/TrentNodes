@@ -5,10 +5,9 @@ One small interface (VLMBackend.generate) with hosted-API and local
 implementations. All SDK imports are lazy inside constructors so the
 node registers even when a provider's package is missing; selecting
 that provider then raises an actionable RuntimeError (same UX as the
-fal/midjourney nodes).
+fal nodes).
 
-API keys resolve widget-first, then environment variable, mirroring
-utils/midjourney_client.resolve_credentials().
+API keys resolve widget-first, then environment variable.
 """
 
 import base64
