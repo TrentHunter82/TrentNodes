@@ -6,7 +6,7 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 /* ---- Shared CSS (idempotent injection) ---- */
 
@@ -232,7 +232,7 @@ class PathBrowser {
             if (this.dirsOnly) {
                 params.set("dirs_only", "true");
             }
-            const resp = await api.fetchApi("/trent/browse?" + params);
+            const resp = await trentFetch("/trent/browse?" + params);
             this.items = await resp.json();
             this.renderList();
             const refused = resp.status === 403;

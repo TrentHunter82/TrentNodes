@@ -351,8 +351,13 @@ else:
     del sys.modules["server"]
 
 
+# A local request with the session token; test_safe_routes.py covers the guard.
+safe_routes = importlib.import_module("TrentNodes.utils.safe_routes")
+LOCAL = {"remote": "127.0.0.1", "headers": {"Host": "127.0.0.1:8188", "X-Trent-Session": safe_routes._token}}
+
+
 def get(handler, **query):
-    request = types.SimpleNamespace(rel_url=types.SimpleNamespace(query=query))
+    request = types.SimpleNamespace(rel_url=types.SimpleNamespace(query=query), **LOCAL)
     response = asyncio.run(handler(request))
     return response.status, json.loads(response.text)
 
@@ -360,7 +365,7 @@ def get(handler, **query):
 def post(handler, body):
     async def body_json():
         return body
-    response = asyncio.run(handler(types.SimpleNamespace(json=body_json)))
+    response = asyncio.run(handler(types.SimpleNamespace(json=body_json, **LOCAL)))
     return response.status, json.loads(response.text)
 
 

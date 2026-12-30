@@ -5,7 +5,7 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 // CSS for the folder browser dialog
 const BROWSER_CSS = `
@@ -280,7 +280,7 @@ class FolderBrowser {
     async loadPath(path) {
         try {
             const params = new URLSearchParams({ path: path || "" });
-            const response = await api.fetchApi("/trent/browse?" + params);
+            const response = await trentFetch("/trent/browse?" + params);
             this.items = await response.json();
             this.renderList();
             await this.validatePath(path);
@@ -302,7 +302,7 @@ class FolderBrowser {
 
         try {
             const params = new URLSearchParams({ path, type: "dir" });
-            const response = await api.fetchApi("/trent/validate_path?" + params);
+            const response = await trentFetch("/trent/validate_path?" + params);
             const result = await response.json();
 
             if (result.valid && result.type === "dir") {

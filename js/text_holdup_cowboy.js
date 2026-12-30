@@ -3,12 +3,13 @@
 // textarea with a countdown, and POSTs the (possibly edited) text back.
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 let activeDialog = null; // { gateId, cleanup }
 const queue = []; // payloads waiting while a dialog is open
 
 function postResult(gateId, text) {
-    return api.fetchApi("/trent/text_holdup", {
+    return trentFetch("/trent/text_holdup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ gate_id: gateId, text }),

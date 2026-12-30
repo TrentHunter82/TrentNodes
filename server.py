@@ -1,19 +1,24 @@
 """
 Server routes for TrentNodes.
 
-Provides API endpoints for folder browsing and file listing.
+The page calls these for the folder dialogs and the node buttons. Each
+route is behind safe_routes.guard: it answers only a local, same-site
+request that carries the session token.
 """
 
 import asyncio
+import logging
 import os
 import re
 import shutil
 
 import server
 
-from .utils import safe_paths
+from .utils import safe_paths, safe_routes
 
 web = server.web
+
+server.PromptServer.instance.routes.get("/trent/session")(safe_routes.session)
 
 
 def strip_path(path: str) -> str:
@@ -35,6 +40,7 @@ def strip_path(path: str) -> str:
 
 
 @server.PromptServer.instance.routes.get("/trent/browse")
+@safe_routes.guard
 async def browse_folder(request):
     """
     List contents of a directory for folder browsing.
@@ -115,6 +121,7 @@ async def browse_folder(request):
 
 
 @server.PromptServer.instance.routes.get("/trent/validate_path")
+@safe_routes.guard
 async def validate_path(request):
     """
     Validate that a path exists and is accessible.
@@ -184,6 +191,7 @@ async def validate_path(request):
 
 
 @server.PromptServer.instance.routes.post("/trent/for_next_time/clear")
+@safe_routes.guard
 async def for_next_time_clear(request):
     """
     Clear a Save for Next Time slot from the node's Clear button.
@@ -219,6 +227,7 @@ async def for_next_time_clear(request):
 
 
 @server.PromptServer.instance.routes.post("/trent/first_frame")
+@safe_routes.guard
 async def extract_first_frame(request):
     """
     Extract frame 1 of a video into the input folder as a PNG.
@@ -288,22 +297,30 @@ async def extract_first_frame(request):
     out_name = f"{stem}_firstframe.png"
     out_path = os.path.join(folder_paths.get_input_directory(), out_name)
 
+    # "file" only: a playlist or a container that points at a network
+    # address or at another protocol is not followed.
     proc = await asyncio.create_subprocess_exec(
-        ffmpeg, "-y", "-i", path, "-frames:v", "1", out_path,
+        ffmpeg, "-nostdin", "-y", "-protocol_whitelist", "file",
+        "-i", path, "-frames:v", "1", out_path,
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
     )
     _, stderr = await proc.communicate()
     if proc.returncode != 0 or not os.path.isfile(out_path):
-        tail = (stderr or b"").decode(errors="replace")[-400:]
+        logging.warning(
+            "[TrentNodes] first frame: ffmpeg failed: %s",
+            (stderr or b"").decode(errors="replace")[-400:],
+        )
         return web.json_response(
-            {"ok": False, "error": f"ffmpeg failed: {tail}"}, status=500
+            {"ok": False, "error": "ffmpeg could not read the video (see the ComfyUI log)"},
+            status=500,
         )
 
     return web.json_response({"ok": True, "filename": out_name})
 
 
 @server.PromptServer.instance.routes.post("/trent/text_holdup")
+@safe_routes.guard
 async def text_holdup_submit(request):
     """
     Release a TextHoldupCowboy node that is waiting mid-run.
@@ -334,6 +351,7 @@ async def text_holdup_submit(request):
 
 
 @server.PromptServer.instance.routes.get("/trent/h3_dial_operator/dials")
+@safe_routes.guard
 async def h3_dial_operator_dials(request):
     """Saved dials with the terms they were made from, for the concept picker."""
     from .nodes.h3_dial_operator import list_dials
@@ -342,6 +360,7 @@ async def h3_dial_operator_dials(request):
 
 
 @server.PromptServer.instance.routes.post("/trent/h3_dial_operator/save")
+@safe_routes.guard
 async def h3_dial_operator_save(request):
     """
     Save one text slot now if its dial is already made.
@@ -360,6 +379,7 @@ async def h3_dial_operator_save(request):
 
 
 @server.PromptServer.instance.routes.post("/trent/h3_codex/login")
+@safe_routes.guard
 async def h3_codex_login(request):
     """Start the Codex device sign-in. Returns {"ok": True, "url", "code"} for the person to enter in a browser."""
     from .utils.h3_codex import login
@@ -372,6 +392,7 @@ async def h3_codex_login(request):
 
 
 @server.PromptServer.instance.routes.get("/trent/h3_codex/login/status")
+@safe_routes.guard
 async def h3_codex_login_status(request):
     """{"running": the sign-in is still waiting, "signed_in": Codex has a working ChatGPT sign-in}."""
     from .utils.h3_codex import login

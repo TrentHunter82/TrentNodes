@@ -6,7 +6,7 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 // CSS for the folder browser dialog (shared ID avoids duplication)
 const BROWSER_CSS = `
@@ -274,7 +274,7 @@ class VideoFolderBrowser {
     async loadPath(path) {
         try {
             const params = new URLSearchParams({ path: path || "" });
-            const response = await api.fetchApi("/trent/browse?" + params);
+            const response = await trentFetch("/trent/browse?" + params);
             this.items = await response.json();
             this.renderList();
             await this.validatePath(path);
@@ -296,7 +296,7 @@ class VideoFolderBrowser {
 
         try {
             const params = new URLSearchParams({ path, type: "dir", media: "video" });
-            const response = await api.fetchApi("/trent/validate_path?" + params);
+            const response = await trentFetch("/trent/validate_path?" + params);
             const result = await response.json();
 
             if (result.valid && result.type === "dir") {

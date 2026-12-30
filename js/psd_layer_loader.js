@@ -5,7 +5,7 @@
  */
 
 import { app } from "../../scripts/app.js";
-import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 /* ---- Shared CSS (idempotent) ---- */
 
@@ -221,7 +221,7 @@ class FolderBrowser {
     async loadPath(path) {
         try {
             const params = new URLSearchParams({ path: path || "" });
-            const resp = await api.fetchApi("/trent/browse?" + params);
+            const resp = await trentFetch("/trent/browse?" + params);
             this.items = await resp.json();
             this.renderList();
             await this.validatePath(path);
@@ -243,7 +243,7 @@ class FolderBrowser {
             const params = new URLSearchParams({
                 path, type: "dir"
             });
-            const resp = await api.fetchApi(
+            const resp = await trentFetch(
                 "/trent/validate_path?" + params
             );
             const result = await resp.json();

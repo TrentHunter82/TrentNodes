@@ -9,7 +9,7 @@
 // the workflow and silently wipe the slot on every queue.
 
 import { app } from "../../scripts/app.js";
-import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 const NODE_NAMES = ["SaveForNextTime", "TakeFromLastTime"];
 
@@ -23,7 +23,7 @@ function toast(severity, summary, detail) {
 }
 
 async function clearSlot(slotName) {
-    const response = await api.fetchApi("/trent/for_next_time/clear", {
+    const response = await trentFetch("/trent/for_next_time/clear", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slot_name: slotName }),

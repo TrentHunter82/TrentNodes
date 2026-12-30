@@ -18,6 +18,7 @@
 
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 const NODES = { H3DialOperator: "text", H3ImageDialOperator: "image" };
 const METHODS = ["pair", "look", "content", "bare"];
@@ -151,7 +152,7 @@ let dialList = [];
 
 async function refreshDials() {
     try {
-        const resp = await api.fetchApi("/trent/h3_dial_operator/dials");
+        const resp = await trentFetch("/trent/h3_dial_operator/dials");
         const data = await resp.json();
         if (data.ok) dialList = data.dials;
     } catch (err) {
@@ -378,7 +379,7 @@ function attach(node, kind) {
             if (slot.file || !ready) return;
             const subjects = node.widgets.find((w) => w.name === "subjects")?.value ?? "";
             try {
-                const resp = await api.fetchApi("/trent/h3_dial_operator/save", {
+                const resp = await trentFetch("/trent/h3_dial_operator/save", {
                     method: "POST",
                     body: JSON.stringify({ slot, subjects }),
                 });

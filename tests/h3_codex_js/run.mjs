@@ -18,7 +18,9 @@ try {
     writeFileSync(join(stage, "scripts/api.js"), `export const api = {
         async queuePrompt(n, p) { this.last = p; }
     };`);
-    writeFileSync(join(stage, "extension.js"), readFileSync(join(root, "js/h3_codex_promptor.js"), "utf8").replaceAll("../../scripts/", "./scripts/"));
+    for (const [source, staged] of [["js/h3_codex_promptor.js", "extension.js"], ["js/trent_api.js", "trent_api.js"]]) {
+        writeFileSync(join(stage, staged), readFileSync(join(root, source), "utf8").replaceAll("../../scripts/", "./scripts/"));
+    }
     const { app } = await import(pathToFileURL(join(stage, "scripts/app.js")));
     const { api } = await import(pathToFileURL(join(stage, "scripts/api.js")));
     const { promptBranch } = await import(pathToFileURL(join(stage, "extension.js")));

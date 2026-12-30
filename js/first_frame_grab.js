@@ -1,5 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { trentFetch } from "./trent_api.js";
 
 /**
  * First Frame Grab Extension
@@ -139,7 +140,7 @@ async function grabFirstFrame() {
 
     let resp;
     try {
-        resp = await api.fetchApi("/trent/first_frame", {
+        resp = await trentFetch("/trent/first_frame", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ video }),
