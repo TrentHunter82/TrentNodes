@@ -245,6 +245,10 @@ async def live():
             os.path.join(BOX, part) + os.sep for part in ("input", "output", "temp")), f"({body})")
         status, body, _ = await call("GET", "/trent/browse?path=/etc", good)
         check("browse of /etc is refused", status == 403 and body == [])
+        os.environ["TRENT_ALLOWED_PATHS"] = os.sep
+        status, body, _ = await call("GET", "/trent/browse?path=", good)
+        check("the root folder in the list has one separator", status == 200 and os.sep in body and os.sep * 2 not in body, f"({body})")
+        os.environ.pop("TRENT_ALLOWED_PATHS")
 
 
 asyncio.run(live())

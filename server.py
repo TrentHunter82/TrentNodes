@@ -64,7 +64,7 @@ async def browse_folder(request):
     # Empty path: the folders that browsing may start from.
     if not path:
         return web.json_response([
-            root + os.sep for root in safe_paths.allowed_roots()
+            os.path.join(root, "") for root in safe_paths.allowed_roots()
             if os.path.isdir(root)
         ])
 
