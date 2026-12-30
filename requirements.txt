@@ -14,7 +14,12 @@ matplotlib>=3.7.0
 colorama>=0.4.6
 
 # For lip sync / phoneme recognition
-vosk>=0.3.45
+# Floor at 0.3.44, not 0.3.45: the 0.3.45 release ships no macOS wheel and no
+# sdist (Linux/Windows only), so `vosk>=0.3.45` is unresolvable on macOS and
+# aborts the whole dependency install there. 0.3.44 is the last vosk release
+# with a universal2 macOS wheel. On Linux/Windows the resolver still picks the
+# newest release (0.3.45), so behaviour there is unchanged.
+vosk>=0.3.44
 
 # For BiRefNet background removal (Hugging Face transformers)
 transformers>=4.36.0
