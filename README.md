@@ -72,6 +72,30 @@ address in `TRENT_ALLOWED_HOSTS`, separated by commas.
 export TRENT_ALLOWED_HOSTS="192.168.1.20,llm-box"
 ```
 
+The folder dialogs and the node buttons (Browse, Clear slot, First Frame Grab,
+Text Holdup, the dial Save, Codex sign-in) call routes on the ComfyUI server.
+Each route answers only a request that comes from the ComfyUI page on this
+computer and that carries a session token, which changes at each ComfyUI
+start. A request from another web site, from another computer, or through a
+proxy is refused. To use the dialogs and buttons from another address (a LAN
+address, a reverse proxy, a tunnel), list each name or IP address that you
+type in the browser in `TRENT_SERVER_NAMES`, separated by commas.
+
+```bash
+export TRENT_SERVER_NAMES="192.168.1.5,comfy.example.com"
+```
+
+Every person who can reach a listed address can use the dialogs and buttons,
+so list an address only on a network that you trust. A reverse proxy must
+keep the `Host` header or send `X-Forwarded-Host`. A tunnel that forwards raw
+TCP (`ssh -R`, `ngrok tcp`) or a proxy that adds no forwarding header looks
+like a local program to the server, so the routes cannot refuse it. Do not
+publish the ComfyUI port in that way.
+
+The models that ship their own code on Hugging Face (BiRefNet, Mage-VL,
+MiniCPM-V) load at one fixed commit, so a later change in those repos is
+never run.
+
 ## Contents
 
 - [Trent/Video](#trentvideo) (18)
@@ -2629,7 +2653,7 @@ Converts a Windows path to the Linux path that ComfyUI can open in WSL, and back
 
 <details><summary>Details</summary>
 
-Turns a Windows path into the Linux path a ComfyUI running under WSL can actually open, so pasted paths work in Load Video (Path), Load Image From Path and friends. Handles `\\wsl.localhost\<distro>\...` and legacy `\\wsl$\...` UNC paths, drive letters (`C:\Users\...` → `/mnt/c/Users/...`, honouring a custom `[automount] root` in `/etc/wsl.conf`), `file://` URIs, and quotes from Explorer's "Copy as path". Set `direction` to `to_windows` to go the other way, or leave it on `auto` to always get the host's native form. The optional `append` input joins a file name onto a folder, and the `exists`/`kind` outputs report whether the target is a file, a dir, or missing.
+Turns a Windows path into the Linux path a ComfyUI running under WSL can actually open, so pasted paths work in Load Video (Path), Load Image From Path and friends. Handles `\\wsl.localhost\<distro>\...` and legacy `\\wsl$\...` UNC paths, drive letters (`C:\Users\...` → `/mnt/c/Users/...`, honouring a custom `[automount] root` in `/etc/wsl.conf`), `file://` URIs, and quotes from Explorer's "Copy as path". Set `direction` to `to_windows` to go the other way, or leave it on `auto` to always get the host's native form. The optional `append` input joins a file name onto a folder, and the `exists`/`kind` outputs report whether the target is a file, a dir, or missing. For a target outside the allowed folders (see File and Server Access) the path is still converted, but `kind` is `outside` and `exists` is false.
 
 </details>
 
