@@ -1,21 +1,27 @@
 """
-Unit tests for the WSL path converter. No torch and no ComfyUI needed.
-Run from the ComfyUI root:
+Unit tests for the WSL path converter. No torch needed; ComfyUI's
+folder_paths is imported for the allowed folders. Run from the ComfyUI root:
 
     cd /home/trent/ComfyUI && \
         venv/bin/python custom_nodes/TrentNodes/tests/test_wsl_path.py
 """
 
-import importlib.util
+import importlib
 import os
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODULE = os.path.join(HERE, "..", "nodes", "wsl_path.py")
+PKG = os.path.dirname(HERE)
 
-spec = importlib.util.spec_from_file_location("wsl_path", MODULE)
-wsl_path = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(wsl_path)
+sys.path.insert(0, os.path.dirname(os.path.dirname(PKG)))
+for name, folder in (("TrentNodes", PKG), ("TrentNodes.nodes", os.path.join(PKG, "nodes")),
+                     ("TrentNodes.utils", os.path.join(PKG, "utils"))):
+    module = types.ModuleType(name)
+    module.__path__ = [folder]
+    sys.modules[name] = module
+
+wsl_path = importlib.import_module("TrentNodes.nodes.wsl_path")
 
 to_linux = wsl_path.to_linux_path
 to_windows = wsl_path.to_windows_path
@@ -128,6 +134,14 @@ for original in ("/home/trent/ComfyUI/output", "/mnt/c/Users/Trent/a.mp4"):
 node = wsl_path.WSLPathConverter()
 target = os.path.abspath(os.path.join(HERE, "..", "nodes"))
 
+os.environ.pop("TRENT_ALLOWED_PATHS", None)
+path, exists, kind = node.convert(target, "to_linux")
+check("outside the allowed folders: path is converted", path, target)
+check("outside the allowed folders: existence is not reported", (exists, kind), (False, "outside"))
+check("outside and missing give the same answer",
+      node.convert("/no/such/place", "to_linux")[1:], (False, "outside"))
+
+os.environ["TRENT_ALLOWED_PATHS"] = PKG
 path, exists, kind = node.convert(target, "to_linux")
 check("node reports dir", (exists, kind), (True, "dir"))
 
@@ -135,7 +149,7 @@ path, exists, kind = node.convert(target, "to_linux", append="wsl_path.py")
 check("node append joins", path, os.path.join(target, "wsl_path.py"))
 check("node append is a file", (exists, kind), (True, "file"))
 
-path, exists, kind = node.convert("/no/such/place", "to_linux")
+path, exists, kind = node.convert(os.path.join(PKG, "no_such_place"), "to_linux")
 check("missing target", (exists, kind), (False, "missing"))
 
 path, _, _ = node.convert(

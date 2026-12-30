@@ -12,6 +12,8 @@ import os
 import re
 from urllib.parse import unquote, urlparse
 
+from ..utils import safe_paths
+
 # UNC hosts Windows uses to reach the WSL filesystem. The component after
 # the host is the distro name, which is meaningless inside the distro.
 _WSL_UNC_HOSTS = ("wsl.localhost", "wsl$", "wsl")
@@ -156,8 +158,9 @@ class WSLPathConverter:
     CATEGORY = "Trent/Utilities"
     DESCRIPTION = (
         "Converts a pasted Windows or \\\\wsl.localhost path into the Linux "
-        "path ComfyUI can open inside WSL, or back to Windows form. Also "
-        "reports whether the target exists and if it is a file or folder."
+        "path ComfyUI can open inside WSL, or back to Windows form. For a "
+        "target inside the allowed folders it also reports whether the "
+        "target exists and if it is a file or folder."
     )
 
     @classmethod
@@ -225,8 +228,14 @@ class WSLPathConverter:
             extra = extra.replace("\\", separator).replace("/", separator)
             result = f"{result.rstrip(separator)}{separator}{extra}"
 
-        # Only a Linux path is meaningful to os.path inside WSL.
+        # Only a Linux path is meaningful to os.path inside WSL. Existence
+        # is reported only inside the allowed folders, so a workflow cannot
+        # use this node to find out what is on the disk.
         probe = result if separator == "/" else to_linux_path(result)
+        try:
+            probe = safe_paths.confine(probe)
+        except (ValueError, PermissionError):
+            return (result, False, "outside")
         try:
             if os.path.isdir(probe):
                 kind = "dir"
