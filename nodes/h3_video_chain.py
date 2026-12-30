@@ -866,13 +866,14 @@ class H3EncodeLongVideo:
 
     def encode(self, video_path, vae, clips_per_part):
         video_path = safe_paths.confine(video_path.strip().strip('"'), "video_path")
-        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,sample_rate,channels",
+        # "file" only: a playlist or a container that points at a network address is not followed.
+        probe = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "stream=codec_type,width,height,sample_rate,channels",
                                 "-of", "json", video_path], capture_output=True, text=True, check=True)
         streams = json.loads(probe.stdout)["streams"]
         picture = next(s for s in streams if s["codec_type"] == "video")
         width, height = picture["width"], picture["height"]
         frame_bytes = width * height * 3
-        reader = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video_path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        reader = subprocess.Popen(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", video_path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                   stdout=subprocess.PIPE)
 
         def read(frames):
@@ -904,7 +905,7 @@ class H3EncodeLongVideo:
         sound = next((s for s in streams if s["codec_type"] == "audio"), None)
         if sound is not None:
             rate, channels = int(sound["sample_rate"]), int(sound["channels"])
-            data = subprocess.run(["ffmpeg", "-v", "error", "-i", video_path, "-vn", "-f", "f32le", "-ac", str(channels),
+            data = subprocess.run(["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", video_path, "-vn", "-f", "f32le", "-ac", str(channels),
                                    "-ar", str(rate), "-"], capture_output=True, check=True).stdout
             wave = torch.frombuffer(bytearray(data), dtype=torch.float32).view(-1, channels).t()
             audio = {"waveform": wave[None].contiguous(), "sample_rate": rate}
