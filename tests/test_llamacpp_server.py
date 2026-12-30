@@ -68,7 +68,6 @@ def test_build_command_flags():
         mmproj_path="/models/LLM/Foo-27B-mmproj.gguf",
         ctx_size=32768,
         port=8735,
-        extra_args="--no-mmproj-offload",
     )
     cmd = srv.build_command("/bin/llama-server", spec)
     joined = " ".join(cmd)
@@ -81,7 +80,7 @@ def test_build_command_flags():
     assert "--jinja" in cmd
     assert "--no-webui" in cmd
     assert "-a Foo-27B" in joined            # alias = model stem
-    assert cmd[-1] == "--no-mmproj-offload"  # extra_args pass through
+    assert cmd[-2:] == ["--mmproj", "/models/LLM/Foo-27B-mmproj.gguf"]  # nothing after the fixed flags
     assert '"reasoning_effort": "low"' in joined
 
 

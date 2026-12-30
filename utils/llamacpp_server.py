@@ -25,7 +25,6 @@ import atexit
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import tempfile
@@ -77,7 +76,6 @@ class ServerSpec:
     # Launch-time default only; every request overrides it via
     # chat_template_kwargs, so it must NOT force a respawn on change.
     reasoning_effort: str = field(default=DEFAULT_REASONING_EFFORT, compare=False)
-    extra_args: str = ""
 
 
 @dataclass
@@ -121,11 +119,9 @@ def _http_get(url: str, timeout: float = 3.0):
 # --------------------------------------------------------------------
 # discovery helpers
 
-def find_llama_server(explicit: str = "") -> str:
+def find_llama_server() -> str:
     """Resolve the llama-server binary; RuntimeError with install hint."""
     candidates = []
-    if explicit:
-        candidates.append(os.path.expanduser(explicit))
     env = os.environ.get("LLAMA_SERVER_BIN", "")
     if env:
         candidates.append(os.path.expanduser(env))
@@ -228,8 +224,6 @@ def build_command(binary: str, spec: ServerSpec) -> list:
     ]
     if spec.mmproj_path:
         cmd += ["--mmproj", spec.mmproj_path]
-    if spec.extra_args:
-        cmd += shlex.split(spec.extra_args)
     return cmd
 
 
@@ -474,7 +468,6 @@ def _wait_healthy(proc, root: str, log_path: str, timeout_s: float) -> None:
 def ensure_server(
     spec: ServerSpec,
     free_vram_first: bool = False,
-    binary: str = "",
     health_timeout_s: float = HEALTH_TIMEOUT_S,
 ) -> ServerHandle:
     """
@@ -510,7 +503,7 @@ def ensure_server(
                 f"another port."
             )
 
-        resolved_binary = find_llama_server(binary)
+        resolved_binary = find_llama_server()
 
         if not os.path.isfile(spec.model_path):
             raise RuntimeError(f"Model file not found: {spec.model_path}")
