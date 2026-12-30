@@ -23,6 +23,12 @@ BIREFNET_MODELS = {
     "lite": "ZhengPeng7/BiRefNet_lite",
     "standard": "ZhengPeng7/BiRefNet",
 }
+# These repos ship their own model code (trust_remote_code). Each load is
+# fixed to one commit, so a later change in the repo is never run.
+BIREFNET_REVISIONS = {
+    "lite": "aa62cd87eafb9cc43056d08ef3615a14628b831d",
+    "standard": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+}
 
 # Resolution presets
 RESOLUTION_PRESETS = {
@@ -84,6 +90,7 @@ def load_birefnet(
         # Load model
         model = AutoModelForImageSegmentation.from_pretrained(
             model_name,
+            revision=BIREFNET_REVISIONS[model_variant],
             trust_remote_code=True,
             cache_dir=cache_dir
         )

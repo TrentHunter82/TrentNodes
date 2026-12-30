@@ -40,6 +40,9 @@ _unload_thread = None
 _unload_lock = threading.Lock()
 
 MODEL_ID = "microsoft/Mage-VL"
+# The repo ships its own model code (trust_remote_code). The load is fixed
+# to one commit, so a later change in the repo is never run.
+MODEL_REVISION = "d88b153285f1633a61b2f693c59c8576693af185"
 CACHE_DIR_NAME = "magevl"
 
 # Remembered across calls so the fallback probe runs only once per session
@@ -172,11 +175,13 @@ def load_magevl_model(
             with _allow_missing_mamba():
                 processor = AutoProcessor.from_pretrained(
                     MODEL_ID,
+                    revision=MODEL_REVISION,
                     trust_remote_code=True,
                     cache_dir=cache_dir
                 )
 
                 load_kwargs = {
+                    "revision": MODEL_REVISION,
                     "trust_remote_code": True,
                     "cache_dir": cache_dir,
                     "device_map": "auto",

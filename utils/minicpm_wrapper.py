@@ -33,8 +33,10 @@ _unload_thread = None
 _unload_lock = threading.Lock()
 
 # Model configuration
-MODEL_ID = "openbmb/MiniCPM-V-4_5"
 MODEL_ID_INT4 = "openbmb/MiniCPM-V-4_5-int4"
+# The repo ships its own model code (trust_remote_code). The load is fixed
+# to one commit, so a later change in the repo is never run.
+MODEL_REVISION_INT4 = "483d2c80286f066030298bf5ddc1d74325f9743d"
 
 
 def _patch_tokenizer_compat(tokenizer):
@@ -286,6 +288,7 @@ def load_minicpm_model(
             # Load tokenizer
             tokenizer = AutoTokenizer.from_pretrained(
                 model_id,
+                revision=MODEL_REVISION_INT4,
                 trust_remote_code=True,
                 cache_dir=cache_dir
             )
@@ -301,6 +304,7 @@ def load_minicpm_model(
 
             # Load pre-quantized int4 model
             load_kwargs = {
+                "revision": MODEL_REVISION_INT4,
                 "trust_remote_code": True,
                 "cache_dir": cache_dir,
                 "device_map": "auto",
@@ -326,6 +330,7 @@ def load_minicpm_model(
                 from transformers import AutoProcessor
                 model.processor = AutoProcessor.from_pretrained(
                     model_id,
+                    revision=MODEL_REVISION_INT4,
                     trust_remote_code=True,
                     cache_dir=cache_dir
                 )
