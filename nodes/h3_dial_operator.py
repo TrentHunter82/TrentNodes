@@ -41,6 +41,7 @@ TEMPLATES = ("{subject}, {term}.", "A video of {subject}, {term}.",
 BARE_TEMPLATES = ("{term}.", "A video, {term}.", "A scene, {term}.", "A shot, {term}.")  # empty subject list
 SUBJECTS = "A young woman\nAn old man\nA dancer\nA golden dog\nA bouquet of flowers\nA human face"
 KEY_SUFFIX = {"pre": "diff_b", "post": "dials_shift"}
+NOT_IN_A_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')  # path separators and what Windows refuses in a file name
 PAIR_TEXTS = ("A video.", "A person in a scene.", "An animated film scene with music.", "A landscape in motion.")
 FRAMINGS = {"look": "A video with the colours, light, lines and texture of <Picture 1>.",
             "content": "A video of what <Picture 1> shows.",
@@ -120,6 +121,9 @@ def free_name(base, key=None):
 
 
 def write(dial, name, meta):
+    # The name comes from the dials widget or from the save route.
+    if not isinstance(name, str) or not name.strip() or name.startswith(".") or NOT_IN_A_NAME.search(name):
+        raise ValueError(f"A dial name must be a plain file name: {name}")
     meta = {k: (v if isinstance(v, str) else json.dumps(v)) for k, v in {**dial["meta"], **meta, "name": name}.items()}
     key = f"diffusion_model.{dial['target']}.{KEY_SUFFIX[dial['mode']]}"
     save_file({key: dial["vec"].to(torch.bfloat16).contiguous()}, os.path.join(dial_root(), name + ".safetensors"), metadata=meta)

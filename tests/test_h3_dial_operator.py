@@ -190,6 +190,21 @@ class OperatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             op.load_file("../evil.safetensors")
 
+    def test_slot_name_cannot_leave_the_dial_folder(self):
+        slot = {"id": "1", "a": "slow motion", "b": "fast motion", "strength": 1, "save": True}
+        for name in ("../../escape", "sub/dial", "..\\escape", os.path.join(self.inputs.name, "escape"), ".hidden",
+                     "C:escape", "dial:stream", "line\nbreak", " ", 7):
+            with self.assertRaisesRegex(ValueError, "plain file name"):
+                self.run_op({"slots": [dict(slot, name=name)]})
+            with self.assertRaisesRegex(ValueError, "plain file name"):  # the save route, dial already made
+                op.save_now(dict(slot, name=name), op.SUBJECTS)
+        dials_folder = os.path.join(self.tmp.name, "dials")
+        self.assertFalse(os.path.isdir(dials_folder) and os.listdir(dials_folder))
+        self.assertFalse(os.path.exists(os.path.join(self.inputs.name, "escape.safetensors")))
+        self.assertFalse(os.path.exists(os.path.join(os.path.dirname(self.tmp.name), "escape.safetensors")))
+        _, ui = self.run_op({"slots": [dict(slot, name="my dial")]})
+        self.assertEqual(ui["slots"][0]["saved"], "dials/my dial.safetensors")
+
 
 if __name__ == "__main__":
     unittest.main()
