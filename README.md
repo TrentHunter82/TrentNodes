@@ -116,13 +116,12 @@ never run.
 - [Trent/Flow](#trentflow) (2)
 - [Trent/Optimization](#trentoptimization) (1)
 - [Trent/Segmentation](#trentsegmentation) (1)
-- [Trent/API](#trentapi) (1)
 - [Trent/Testing](#trenttesting) (1)
 - [Canvas Tools](#canvas-tools-frontend-extensions)
 
 ## Nodes
 
-157 nodes, all under the `Trent/` category. Each clip shows the node in a small workflow.
+156 nodes, all under the `Trent/` category. Each clip shows the node in a small workflow.
 
 ### Trent/Video
 
@@ -2802,30 +2801,6 @@ Track one object using text or points, or mask all objects in a category. White 
 </tr>
 </table>
 
-### Trent/API
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**FAL Kling V2V (O3 Pro)**
-
-Sends a video to the FAL Kling O3 Pro video-to-video API and returns the new frames.
-
-<img src="https://raw.githubusercontent.com/TrentHunter82/TrentNodes/media/nodes/FalKlingV2V.gif" alt="FAL Kling V2V (O3 Pro) clip">
-
-<sub>This clip shows the wiring only. The node was not run.</sub>
-
-<details><summary>Details</summary>
-
-Calls the FAL AI Kling O3 Pro video-to-video reference API to generate new video from a reference video and text prompt. Encodes input IMAGE batch frames to mp4, uploads to FAL CDN, and returns the generated video as frames. Supports optional style reference images (@Image1, @Image2) and character/element injection (@Element1, @Element2) with frontal face + reference image pairs. Optional AUDIO input embeds audio into the uploaded video via ffmpeg muxing -- use with keep_audio=True to preserve it in the generated output. Features auto-appending of @tags for connected inputs so you can write natural prompts, plus a built-in @ autocomplete dropdown in the prompt widget that shows available tags based on which inputs are connected. Images are auto-compressed to JPEG and downscaled if needed to stay within FAL's 10 MB upload limit. Costs $0.336 per second of generated video.
-
-</details>
-
-</td>
-</tr>
-</table>
-
 ### Trent/Testing
 
 <table>
@@ -2955,8 +2930,6 @@ Folds a group down to its title bar and closes the gap, like a ripple delete on 
 - vosk >= 0.3.45 (for lip sync speech recognition)
 - transformers >= 4.40.0 (for BiRefNet and MiniCPM-V)
 - accelerate (for MiniCPM-V model loading)
-- fal-client >= 0.4.0 (for FAL AI API nodes)
-- requests >= 2.28.0 (for FAL video download)
 - timm >= 1.0.0 (for CorridorKey Hiera backbone)
 - einops >= 0.8.0 (for CorridorKey tensor operations)
 
@@ -2964,7 +2937,7 @@ Folds a group down to its title bar and closes the gap, like a ripple delete on 
 
 **Features**
 
-✅ **157 nodes** for video, image, audio, API, VLM, flow control, and lip sync workflows
+✅ **156 nodes** for video, image, audio, VLM, flow control, and lip sync workflows
 ✅ **Canvas tools** - Grid Paste, VHS Swap, Wire VHS Combine, Organize Group as Grid, Organize Group Compact, and Create Subgraph with Settings
 ✅ **Organized categories** - all nodes under `Trent/` namespace
 ✅ **Auto-discovery** - drop nodes in `nodes/` folder and restart

@@ -1,5 +1,5 @@
 {
-  "last_node_id": 61,
+  "last_node_id": 60,
   "last_link_id": 0,
   "nodes": [
     {
@@ -1381,29 +1381,6 @@
       "widgets_values": [],
       "color": "#8B5A2B",
       "bgcolor": "#3D2817"
-    },
-    {
-      "id": 61,
-      "type": "FalKlingV2V",
-      "pos": [
-        480,
-        3600
-      ],
-      "size": [
-        315,
-        200
-      ],
-      "flags": {},
-      "order": 60,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [],
-      "properties": {
-        "Node name for S&R": "FalKlingV2V"
-      },
-      "widgets_values": [],
-      "color": "#8B5A2B",
-      "bgcolor": "#3D2817"
     }
   ],
   "links": [],
@@ -1514,11 +1491,11 @@
     },
     {
       "id": 9,
-      "title": "Trent/API & Audio",
+      "title": "Trent/Audio",
       "bounding": [
         50,
         3500,
-        795,
+        415,
         340
       ],
       "color": "#5C7B8B",
